@@ -1,15 +1,15 @@
 package tn.onedropmusic.app.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // The desktop's "default" theme (index.css): primary hsl(357 82% 50%).
 val OneDropRed = Color(0xFFE81722)
 
+// One look only, dark, whatever the phone's setting (the user's choice, 2026-11-25; the desktop
+// starts in dark too). MainActivity tells the system bars the background is dark.
 private val Dark = darkColorScheme(
     primary = OneDropRed,
     onPrimary = Color.White,
@@ -24,19 +24,7 @@ private val Dark = darkColorScheme(
     onSurfaceVariant = Color(0xFFA0A0AA),
 )
 
-private val Light = lightColorScheme(
-    primary = OneDropRed,
-    onPrimary = Color.White,
-    secondary = Color(0xFF5A5A64),
-    secondaryContainer = Color(0xFFEDEDF0),
-    onSecondaryContainer = Color(0xFF1C1C21),
-    background = Color(0xFFFAFAFB),
-    surface = Color.White,
-    surfaceVariant = Color(0xFFEDEDF0),
-    onSurfaceVariant = Color(0xFF5A5A64),
-)
-
 @Composable
 fun OneDropTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+    MaterialTheme(colorScheme = Dark, content = content)
 }
