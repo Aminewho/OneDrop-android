@@ -40,9 +40,13 @@ efficient ones), buffer reuse off (custom build).
   On the PC: **0.67 GB instead of 1.68 GB** per segment (arena off), same output; with
   spinning threads off, 13 % slower than whole. The app runs both parts on one shared thread
   pool (`DemucsBench.runSplit`).
-- A test of it on the phone ran while the phone was in use (app in the background, screen off,
-  3.7 GB of swap): 284 s for one segment. Not a result, but a lesson: separation must run in a
-  foreground service, and its memory matters.
+- On the Galaxy A56 (cool, plugged in, app in front): **a 4-min song in 150 s (2.5 min), peak
+  memory 1,254 MB** (whole model: 158 s and 2,144 MB), same output as the PC (114.8 / 128.2 dB).
+  This is the configuration to build on: stock ONNX Runtime 1.31.1, two parts, arena off,
+  one shared pool of the fast cores.
+- A first try ran while the phone was in use (app in the background, screen off, 3.7 GB of
+  swap): 284 s for one segment. A lesson: separation must run in a foreground service, and its
+  memory matters.
 
 ## Phase 0 findings (2026-11-24, before the phone)
 
