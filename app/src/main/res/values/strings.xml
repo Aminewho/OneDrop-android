@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English. French and Spanish come from the desktop's i18n/translations.ts (Phase 5). -->
+<resources>
+    <string name="app_name">OneDrop</string>
+
+    <string name="library">Library</string>
+    <string name="library_empty">No songs yet. Separate a song from YouTube or a file on your phone.</string>
+    <string name="delete_title">Delete this song?</string>
+    <string name="delete_text">“%1$s” and its stems will be removed from your phone.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="back">Back</string>
+    <string name="player_preparing">Preparing the stems…</string>
+    <string name="player_error">Can\'t play this song: %1$s</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="back_5">−5 s</string>
+    <string name="forward_5">+5 s</string>
+    <string name="loop">A-B loop</string>
+    <string name="loop_set_a">Set A</string>
+    <string name="loop_set_b">Set B</string>
+    <string name="tempo">Tempo</string>
+    <string name="key">Key</string>
+    <string name="reset">Reset</string>
+    <string name="unknown">—</string>
+    <string name="bpm_value">%1$s BPM</string>
+
+    <string name="stem_vocals">Vocals</string>
+    <string name="stem_drums">Drums</string>
+    <string name="stem_bass">Bass</string>
+    <string name="stem_other">Other</string>
+    <string name="mute_short">M</string>
+    <string name="solo_short">S</string>
+</resources>

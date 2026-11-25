@@ -1,11 +1,15 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.chaquopy)
 }
 
 android {
     namespace = "tn.onedropmusic.app"
-    compileSdk = 36
+    // Compose 1.13 asks for API 37.1 to compile against.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
@@ -13,10 +17,10 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.0.1-spike"
+        versionName = "0.1.0"
 
         ndk {
-            // Phones are arm64; x86_64 only so the spike also runs on the emulator.
+            // Phones are arm64; x86_64 only so it also runs on the emulator.
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
         externalNativeBuild {
@@ -28,6 +32,7 @@ android {
 
     buildFeatures {
         prefab = true
+        compose = true
     }
 
     externalNativeBuild {
@@ -40,8 +45,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug") // spike only
+            signingConfig = signingConfigs.getByName("debug") // until the release key exists
         }
     }
 
@@ -71,4 +77,15 @@ chaquopy {
 dependencies {
     implementation(libs.onnxruntime.android)
     implementation(libs.oboe)
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
+
+    testImplementation(libs.junit)
 }

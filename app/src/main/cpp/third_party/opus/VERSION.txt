@@ -1,0 +1,5 @@
+Opus 1.6.1, from https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz
+SHA-256 6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1 (checked against Xiph's SHA256SUMS.txt).
+Unmodified, without the other build systems (but Makefile.am and configure.ac, which its CMake
+build reads), docs, tests, and the neural networks' weights
+(dnn/*_data.[ch], ~22 MB): DRED, OSCE and deep PLC are off. BSD, see COPYING.

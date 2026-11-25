@@ -1,0 +1,3 @@
+opusfile 0.12, from https://downloads.xiph.org/releases/opus/opusfile-0.12.tar.gz
+SHA-256 118d8601c12dd6a44f52423e68ca9083cc9f2bfe72da7a8c1acb22a80ae3550b (checked against Xiph's SHA256SUMS.txt).
+Unmodified; only the decoder sources (no http.c: the app reads local files). BSD, see COPYING.

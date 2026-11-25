@@ -4,8 +4,14 @@ OneDrop on Android phones, without login: YouTube/Spotify search, stem separatio
 phone (Demucs htdemucs), the stem player (tempo, key, A-B loop), chords and key, BPM and
 metronome. Android 10+, arm64. Distributed as an APK from the website.
 
-**Status: Phase 0, the spike.** The app is only a test screen (`BenchActivity`) that measures,
-on a real phone, what decides whether the plan holds:
+**Status: Phase 1, the player** (Phase 0 passed, see below). The app has a library (songs
+copied from the desktop with `tools/library/import_desktop_track.py --push`) and the player:
+stems decoded once with libopus into a memory-mapped cache, a C++ engine (Oboe, a render thread
+ahead of the output, Signalsmith Stretch), tempo, key, A-B loop, mute/solo/volume, the chord
+strip. On the Galaxy A56: a 5:44 song's 4 stems decode in 1.65 s (0.02 s once cached), playing
+75-90 % tempo and transposed costs 11 % of one core, 0 underruns, 104-135 ms output latency.
+
+The Phase 0 test screen (`BenchActivity`) stays, started with adb, and measures:
 - Demucs: time for a 4-minute song (go if ≤ 6 min) and peak memory (go if ≤ 1.5 GB);
 - yt-dlp inside the app: search, download, Android's decoder on the result;
 - the player: 4 Signalsmith Stretch voices at 75 % tempo, +3 semitones, CPU and dropouts.
