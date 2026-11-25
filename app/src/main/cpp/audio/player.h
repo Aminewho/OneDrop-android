@@ -91,7 +91,7 @@ private:
         signalsmith::stretch::SignalsmithStretch<float> stretch{42};  // fixed seed: the same sound each time
         bool pitched = true, formants = false;
         float gain = 1;  // as applied (ramps towards the target)
-        std::vector<float> in[kChannels], out[kChannels];
+        std::vector<float> in[kChannels], out[kChannels], direct[kChannels];
     };
 
     struct Block {
@@ -106,7 +106,12 @@ private:
 
     void renderLoop();
     void renderBlock();
-    void start(double at, const Controls& c);  // outputSeek every voice to `at`
+    void start(double at, const Controls& c);  // from `at`: directly, or outputSeek every voice there
+    void primeStretch(double at, const Controls& c);  // outputSeek every voice to `at`; fed_ follows
+    void stretchBlock(Voice& v, const Controls& c);  // kBlock frames from fed_ into v.out
+    // At the original tempo and key the stems play as they are: Signalsmith isn't transparent even
+    // then (it always goes through its spectral processing), so it only runs when something changed.
+    static bool untouched(const Controls& c) { return c.rate == 1.0 && c.semitones == 0.0; }
     void readInput(const Voice& v, int64_t start, int count, const Controls& c, float* left, float* right) const;
     void applySemitones(double semitones);
     double latencyInFrames(double rate) const;
@@ -126,8 +131,9 @@ private:
     Pending pending_ = Pending::None;
     double pendingSeekTo_ = 0;
     uint64_t appliedSeek_ = 0;
-    double fed_ = 0;        // next input frame to feed
+    double fed_ = 0;        // next input frame to feed (in direct mode: the next one played)
     bool wrapped_ = false;  // fed_ went from B back to A less than a latency ago
+    bool direct_ = false;   // playing the stems as they are (no Signalsmith)
     double master_ = 0;     // fade gain
     double fadeTarget_ = 0;
     double fadeStep_ = 0;   // per frame

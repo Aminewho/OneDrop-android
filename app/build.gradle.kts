@@ -20,8 +20,8 @@ android {
         versionName = "0.1.0"
 
         ndk {
-            // Phones are arm64; x86_64 only so it also runs on the emulator.
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            // Phones are arm64 (Android 10+ with 4 GB). Add "x86_64" to run on the emulator.
+            abiFilters += listOf("arm64-v8a")
         }
         externalNativeBuild {
             cmake {

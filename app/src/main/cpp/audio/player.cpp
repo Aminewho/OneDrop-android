@@ -317,8 +317,7 @@ void Player::readInput(const Voice& v, int64_t start, int count, const Controls&
     }
 }
 
-void Player::start(double at, const Controls& c) {
-    rate_ = c.rate;
+void Player::primeStretch(double at, const Controls& c) {
     int length = voices_[0]->stretch.outputSeekLength(float(rate_));
     for (auto& v : voices_) {
         for (auto& b : v->in) b.resize(std::max<size_t>(b.size(), size_t(length)));
@@ -328,6 +327,30 @@ void Player::start(double at, const Controls& c) {
     }
     fed_ = wrap(at + length, c);
     wrapped_ = c.loop && at + length >= c.loopB;
+}
+
+void Player::stretchBlock(Voice& v, const Controls& c) {
+    const double fedEnd = fed_ + kBlock * rate_;
+    const int64_t first = int64_t(std::floor(fed_));
+    const int count = int(int64_t(std::floor(fedEnd)) - first);
+    for (auto& b : v.in) {
+        if (int(b.size()) < count) b.resize(size_t(count));
+    }
+    readInput(v, first, count, c, v.in[0].data(), v.in[1].data());
+    float* in[kChannels] = {v.in[0].data(), v.in[1].data()};
+    float* out[kChannels] = {v.out[0].data(), v.out[1].data()};
+    v.stretch.process(in, count, out, kBlock);
+}
+
+void Player::start(double at, const Controls& c) {
+    rate_ = c.rate;
+    direct_ = untouched(c);
+    if (direct_) {
+        fed_ = wrap(at, c);
+        wrapped_ = false;
+    } else {
+        primeStretch(at, c);
+    }
     active_ = true;
     pending_ = Pending::None;
     master_ = 0;
@@ -382,7 +405,7 @@ void Player::renderBlock() {
     }
 
     rate_ = c.rate;
-    const double latency = latencyInFrames(rate_);
+    const double latency = direct_ ? 0.0 : latencyInFrames(rate_);
     if (!c.loop || fed_ - c.loopA > latency) wrapped_ = false;
     // Right after a wrap, what's heard is still before B: the latency counted back from A.
     const double heardAtStart = [&] {
@@ -397,24 +420,53 @@ void Player::renderBlock() {
     block.loopB = c.loopB;
     record(block);
 
-    const double fedEnd = fed_ + kBlock * rate_;
-    const int64_t first = int64_t(std::floor(fed_));
-    const int count = int(int64_t(std::floor(fedEnd)) - first);
+    // Into or out of direct play: this block is rendered both ways, from the same position (the
+    // one heard at its start), and crossfaded, so the switch neither clicks nor jumps.
+    const bool wantDirect = untouched(c);
+    const bool switching = wantDirect != direct_;
+    double fedEnd;
+    if (!switching && direct_) {
+        for (auto& v : voices_) readInput(*v, int64_t(std::floor(fed_)), kBlock, c, v->out[0].data(), v->out[1].data());
+        fedEnd = fed_ + kBlock;
+    } else if (!switching) {
+        for (auto& v : voices_) stretchBlock(*v, c);
+        fedEnd = fed_ + kBlock * rate_;
+    } else {
+        for (auto& v : voices_) {
+            for (auto& b : v->direct) b.resize(kBlock);
+        }
+        if (wantDirect) {  // stretched → direct, from what's heard now
+            for (auto& v : voices_) stretchBlock(*v, c);
+            for (auto& v : voices_) readInput(*v, int64_t(heardAtStart), kBlock, c, v->direct[0].data(), v->direct[1].data());
+            fedEnd = heardAtStart + kBlock;
+        } else {  // direct → stretched: prime the stretch where the direct play is
+            for (auto& v : voices_) readInput(*v, int64_t(std::floor(fed_)), kBlock, c, v->direct[0].data(), v->direct[1].data());
+            primeStretch(fed_, c);
+            for (auto& v : voices_) stretchBlock(*v, c);
+            fedEnd = fed_ + kBlock * rate_;
+        }
+        for (auto& v : voices_) {
+            for (int ch = 0; ch < kChannels; ++ch) {
+                float* to = wantDirect ? v->direct[ch].data() : v->out[ch].data();
+                float* from = wantDirect ? v->out[ch].data() : v->direct[ch].data();
+                for (int k = 0; k < kBlock; ++k) {
+                    float t = float(k + 1) / kBlock;
+                    v->out[ch][k] = (1 - t) * from[k] + t * to[k];
+                }
+            }
+        }
+        direct_ = wantDirect;
+        if (direct_) wrapped_ = false;
+    }
+
     for (size_t i = 0; i < voices_.size(); ++i) {
         Voice& v = *voices_[i];
-        for (auto& b : v.in) {
-            if (int(b.size()) < count) b.resize(size_t(count));
-        }
-        readInput(v, first, count, c, v.in[0].data(), v.in[1].data());
-        float* in[kChannels] = {v.in[0].data(), v.in[1].data()};
-        float* out[kChannels] = {v.out[0].data(), v.out[1].data()};
-        v.stretch.process(in, count, out, kBlock);
         const float target = targetGain(int(i), c);
         const float step = (target - v.gain) / kBlock;
         for (int k = 0; k < kBlock; ++k) {
             float g = v.gain + step * (k + 1);
-            mix_[2 * k] += g * out[0][k];
-            mix_[2 * k + 1] += g * out[1][k];
+            mix_[2 * k] += g * v.out[0][k];
+            mix_[2 * k + 1] += g * v.out[1][k];
         }
         v.gain = target;
     }
