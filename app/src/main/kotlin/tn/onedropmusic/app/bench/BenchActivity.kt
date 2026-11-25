@@ -40,6 +40,7 @@ class BenchActivity : Activity() {
             "Demucs: big cores" to { demucs.run(DemucsBench.Mode.CPU_BIG_CORES) },
             "Demucs: all cores" to { demucs.run(DemucsBench.Mode.CPU_ALL_CORES) },
             "Demucs: XNNPACK" to { demucs.run(DemucsBench.Mode.XNNPACK_BIG_CORES) },
+            "Demucs: 2 parts (less memory)" to { demucs.runSplit() },
             "yt-dlp: search + download + decode" to { ytdlp.run() },
             "Player: 4 voices, 75 %, +3" to { player() },
         )
@@ -61,6 +62,7 @@ class BenchActivity : Activity() {
             "demucs" -> submit("demucs") { demucs.run(DemucsBench.Mode.CPU_BIG_CORES) }
             "demucs-all" -> submit("demucs-all") { demucs.run(DemucsBench.Mode.CPU_ALL_CORES) }
             "xnnpack" -> submit("xnnpack") { demucs.run(DemucsBench.Mode.XNNPACK_BIG_CORES) }
+            "demucs-split" -> submit("demucs-split") { demucs.runSplit() }
             "ytdlp" -> submit("yt-dlp") { ytdlp.run() }
             "player" -> submit("player") { player() }
         }

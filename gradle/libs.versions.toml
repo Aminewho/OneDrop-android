@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.2"
 chaquopy = "17.2.0"
-onnxruntime = "1.32.0"
+onnxruntime = "1.31.1"
 oboe = "1.11.2"
 
 [libraries]

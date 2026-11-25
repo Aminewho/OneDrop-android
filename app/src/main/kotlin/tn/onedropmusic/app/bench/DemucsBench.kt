@@ -2,8 +2,10 @@ package tn.onedropmusic.app.bench
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtLoggingLevel
 import ai.onnxruntime.OrtSession
 import android.content.Context
+import org.json.JSONArray
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteOrder
@@ -98,6 +100,90 @@ class DemucsBench(private val context: Context, private val log: (String) -> Uni
             )
             inputs.values.forEach { it.close() }
         }
+    }
+
+    /**
+     * The model in two parts (tools/demucs/split.py: encoders and transformer, then decoders), each its
+     * own session, so that ONNX Runtime's buffer reuse (on in its Java/C/C++ APIs, no way to turn it
+     * off) stays inside a part. On the PC one segment needs 1.7 GB whole, 0.67 GB in two parts.
+     * Both sessions share one thread pool; part 0's outputs go to part 1 as they are.
+     */
+    fun runSplit(segments: Int = SONG_SEGMENTS) {
+        val partsFile = File(dir, "parts.json")
+        if (!partsFile.exists()) {
+            log("Missing parts.json in ${dir.absolutePath}: run tools/demucs/push_to_phone.sh on the PC.")
+            return
+        }
+        val parts = JSONArray(partsFile.readText())
+        val threads = DeviceInfo.bigCores()
+        log("— Demucs, ${parts.length()} parts, $threads threads in one shared pool —")
+        log(DeviceInfo.state(context))
+
+        val env = OrtEnvironment.getEnvironment(
+            OrtLoggingLevel.ORT_LOGGING_LEVEL_WARNING, "onedrop",
+            OrtEnvironment.ThreadingOptions().apply { setGlobalIntraOpNumThreads(threads) },
+        )
+        val options = OrtSession.SessionOptions().apply {
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            setCPUArenaAllocator(false)
+            setMemoryPatternOptimization(false)
+            disablePerSessionThreads()
+        }
+        var t = System.nanoTime()
+        val sessions = (0 until parts.length()).map {
+            env.createSession(File(dir, parts.getJSONObject(it).getString("file")).absolutePath, options)
+        }
+        log("${sessions.size} parts loaded in ${secondsSince(t)} s; ${DeviceInfo.state(context)}")
+
+        val inputs = mapOf(
+            "mix" to OnnxTensor.createTensor(env, map(File(dir, "check_mix.f32")), longArrayOf(1, 2, SEGMENT)),
+            "mag" to OnnxTensor.createTensor(env, map(File(dir, "check_mag.f32")), longArrayOf(1, 4, 2048, FRAMES)),
+        )
+
+        // One segment through every part; `use` sees all the values before they're freed.
+        fun separate(use: (Map<String, OnnxTensor>) -> Unit = {}) {
+            val values = HashMap(inputs)
+            val results = mutableListOf<OrtSession.Result>()
+            try {
+                for ((i, session) in sessions.withIndex()) {
+                    val names = parts.getJSONObject(i).getJSONArray("inputs")
+                    val feed = (0 until names.length()).associate { names.getString(it) to values.getValue(names.getString(it)) }
+                    val result = session.run(feed)
+                    results += result
+                    for ((name, value) in result) values[name] = value as OnnxTensor
+                }
+                use(values)
+            } finally {
+                results.forEach { it.close() }
+            }
+        }
+
+        t = System.nanoTime()
+        separate { values ->
+            log(
+                "first segment ${secondsSince(t)} s; vs PC: spectrogram SNR ${"%.1f".format(snr(map(File(dir, "check_spec.f32")), values.getValue("spec").floatBuffer))} dB, " +
+                    "wave SNR ${"%.1f".format(snr(map(File(dir, "check_wave.f32")), values.getValue("wave").floatBuffer))} dB (above 60 = same)"
+            )
+        }
+        val start = System.nanoTime()
+        val times = DoubleArray(segments)
+        for (i in 0 until segments) {
+            t = System.nanoTime()
+            separate()
+            times[i] = (System.nanoTime() - t) / 1e9
+            if ((i + 1) % 5 == 0 || i == segments - 1) {
+                log("  ${i + 1}/$segments: last ${"%.2f".format(times[i])} s/segment; ${DeviceInfo.state(context)}")
+            }
+        }
+        val total = (System.nanoTime() - start) / 1e9
+        log(
+            "RESULT ${parts.length()} PARTS: $segments segments in ${"%.0f".format(total)} s " +
+                "(${"%.1f".format(total / 60)} min for a 4-min song; go if ≤ 6 min), " +
+                "first 5 ${"%.2f".format(times.take(5).average())} s/seg, last 5 ${"%.2f".format(times.takeLast(5).average())} s/seg; " +
+                "peak RAM ${DeviceInfo.peakMemoryMb()} MB (go if ≤ 1536)"
+        )
+        inputs.values.forEach { it.close() }
+        sessions.forEach { it.close() }
     }
 
     private fun map(file: File): FloatBuffer =

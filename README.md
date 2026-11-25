@@ -29,6 +29,21 @@ ones, 8 GB RAM), charging, over wireless debugging:
 Settings to keep: ONNX Runtime's CPU provider, intra-op threads = the fast cores (not the
 efficient ones), buffer reuse off (custom build).
 
+### ONNX Runtime: pinned to 1.31.1, model in two parts (2026-11-25)
+
+- Microsoft's `onnxruntime` GitHub repository has returned 404 since about 2026-11-18, with no
+  explanation (the packages on PyPI and Maven still work). So no custom build for now, and the
+  app and the tools are **pinned to 1.31.1** (2026-10-26), the last release well before that;
+  1.32.0 came out on 2026-11-13. Nothing reports 1.32.0 as bad; this is caution.
+- Without a custom build, buffer reuse stays on. Instead, `tools/demucs/split.py` cuts the model
+  in two (before the first decoder), each part its own session: reuse can't cross sessions.
+  On the PC: **0.67 GB instead of 1.68 GB** per segment (arena off), same output; with
+  spinning threads off, 13 % slower than whole. The app runs both parts on one shared thread
+  pool (`DemucsBench.runSplit`).
+- A test of it on the phone ran while the phone was in use (app in the background, screen off,
+  3.7 GB of swap): 284 s for one segment. Not a result, but a lesson: separation must run in a
+  foreground service, and its memory matters.
+
 ## Phase 0 findings (2026-11-24, before the phone)
 
 Measured on the development PC (i7-1355U) and the Android emulator.

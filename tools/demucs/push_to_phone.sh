@@ -9,4 +9,4 @@ cd "$(dirname "$0")/../out"
 ADB="${ADB:-$LOCALAPPDATA/Android/Sdk/platform-tools/adb}"
 DEST=/sdcard/Android/data/tn.onedropmusic.app/files
 "$ADB" shell mkdir -p "$DEST"
-"$ADB" push htdemucs_fp16w.onnx check/check_mix.f32 check/check_mag.f32 check/check_spec.f32 check/check_wave.f32 "$DEST/"
+"$ADB" push htdemucs_fp16w.onnx htdemucs_part*.onnx parts.json check/check_mix.f32 check/check_mag.f32 check/check_spec.f32 check/check_wave.f32 "$DEST/"
