@@ -1,0 +1,16 @@
+# Python environment for the model tools
+tools/.venv/
+# Exported models and test outputs (published as release assets, never committed)
+tools/out/
+*.onnx
+*.ort
+# Android build outputs
+.gradle/
+build/
+.cxx/
+local.properties
+*.keystore
+*.jks
+secrets.properties
+# Python
+__pycache__/

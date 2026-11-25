@@ -1,0 +1,2 @@
+Signalsmith Linear 0.6.4 (the version Stretch 1.4.0 asks for), from https://github.com/Signalsmith-Audio/linear/archive/refs/tags/0.6.4.tar.gz
+Unmodified; only the library files (no tests). MIT, see LICENSE.txt.

@@ -1,0 +1,2 @@
+Signalsmith Stretch 1.4.0, from https://github.com/Signalsmith-Audio/signalsmith-stretch/archive/refs/tags/1.4.0.tar.gz
+Unmodified; only the library files (no cmd/, web/). MIT, see LICENSE.txt.

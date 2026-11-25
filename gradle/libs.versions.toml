@@ -1,0 +1,13 @@
+[versions]
+agp = "9.5.2"
+chaquopy = "17.2.0"
+onnxruntime = "1.32.0"
+oboe = "1.11.2"
+
+[libraries]
+onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+oboe = { module = "com.google.oboe:oboe", version.ref = "oboe" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+chaquopy = { id = "com.chaquo.python", version.ref = "chaquopy" }
