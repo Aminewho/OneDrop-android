@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tn.onedropmusic.app.separate.Jobs
+import tn.onedropmusic.app.separate.Models
 import tn.onedropmusic.app.R
 import tn.onedropmusic.app.player.formatBpm
 import tn.onedropmusic.app.player.formatTime
@@ -50,6 +51,7 @@ private fun JobRow(job: Jobs.Job, onCancel: () -> Unit, onDismiss: () -> Unit) {
                 Text(job.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
                 val stage = when (job.stage) {
                     Jobs.Stage.QUEUED -> stringResource(R.string.stage_queued)
+                    Jobs.Stage.MODELS -> stringResource(R.string.stage_models, Models.TOTAL_MB) + " ${(job.progress * 100).toInt()} %"
                     Jobs.Stage.DOWNLOADING -> stringResource(R.string.stage_downloading) + " ${(job.progress * 100).toInt()} %"
                     Jobs.Stage.PREPARING -> stringResource(R.string.stage_preparing)
                     Jobs.Stage.SEPARATING -> stringResource(R.string.stage_separating) + " ${(job.progress * 100).toInt()} %"

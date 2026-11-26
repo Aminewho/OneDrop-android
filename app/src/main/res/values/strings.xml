@@ -46,7 +46,8 @@
 
     <string name="separation_channel">Separating songs</string>
     <string name="separation_starting">Starting…</string>
-    <string name="separation_models_missing">The separation\'s models are missing (%1$s)</string>
+    <string name="models_download_failed">Couldn\'t download the separation\'s models: %1$s</string>
+    <string name="stage_models">First time: downloading the models (%1$d MB)</string>
     <string name="stage_queued">Waiting</string>
     <string name="stage_downloading">Downloading</string>
     <string name="stage_preparing">Preparing the audio</string>

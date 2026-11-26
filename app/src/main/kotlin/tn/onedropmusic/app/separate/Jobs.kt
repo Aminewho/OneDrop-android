@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
  * (progress, errors) and [libraryChanged] (a song was added).
  */
 object Jobs {
-    enum class Stage { QUEUED, DOWNLOADING, PREPARING, SEPARATING, CHORDS, DONE, FAILED, CANCELLED }
+    enum class Stage { QUEUED, MODELS, DOWNLOADING, PREPARING, SEPARATING, CHORDS, DONE, FAILED, CANCELLED }
 
     sealed class Source {
         data class YouTube(val videoId: String) : Source()

@@ -104,8 +104,15 @@ class SeparationService : Service() {
         val started = System.nanoTime()
         try {
             val models = Models(this)
-            val missing = models.missing()
-            if (missing.isNotEmpty()) error(getString(R.string.separation_models_missing, missing.joinToString()))
+            if (models.missing().isNotEmpty()) {  // the first separation: ~100 MB, once
+                stage(job.id, Jobs.Stage.MODELS, 0f, title)
+                try {
+                    models.download(onProgress = { p -> stage(job.id, Jobs.Stage.MODELS, p, title) }, cancelled = { cancelled })
+                } catch (e: java.io.IOException) {
+                    if (cancelled) throw YouTube.Cancelled()
+                    error(getString(R.string.models_download_failed, e.message ?: ""))
+                }
+            }
 
             val source = when (val s = job.source) {
                 is Jobs.Source.YouTube -> {
@@ -195,6 +202,7 @@ class SeparationService : Service() {
         if (now - lastNotified < 500 && progress > 0f && progress < 1f) return  // the notification at most twice a second
         lastNotified = now
         val text = when (stage) {
+            Jobs.Stage.MODELS -> getString(R.string.stage_models, Models.TOTAL_MB)
             Jobs.Stage.DOWNLOADING -> getString(R.string.stage_downloading)
             Jobs.Stage.PREPARING -> getString(R.string.stage_preparing)
             Jobs.Stage.SEPARATING -> getString(R.string.stage_separating)
