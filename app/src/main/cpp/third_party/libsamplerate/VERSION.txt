@@ -1,0 +1,10 @@
+libsamplerate 0.2.2, from https://github.com/libsndfile/libsamplerate/releases/download/0.2.2/libsamplerate-0.2.2.tar.xz
+SHA-256 3258da280511d24b49d6b08615bbe824d0cacc9842b0e4caf11c52cf2b043893, checked 2026-11-25 three ways:
+the same as Homebrew's formula; its SHA-512 the same as Arch Linux's PKGBUILD; and the release's
+.sig is a good signature by David Seifert (key 31D95CAB6D80D262244A1750A47620E801E47E95, the one
+Arch's PKGBUILD pins).
+Unmodified; only the library files (src/*.c, src/*.h, include/samplerate.h): no build systems,
+docs, examples or tests. Built without config.h: the converters are switched on with
+-DENABLE_SINC_BEST_CONVERTER -DENABLE_SINC_MEDIUM_CONVERTER -DENABLE_SINC_FAST_CONVERTER
+-DHAVE_STDBOOL_H, and its version string with -DPACKAGE="libsamplerate" -DVERSION="0.2.2".
+BSD 2-clause, see COPYING.
