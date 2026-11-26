@@ -101,9 +101,10 @@ bool Player::openStream() {
     stream_ = stream;
     cbStreamFrame_ = 0;
     cbRenderedFrame_ = ring_.totalRead();
+    aheadFrames_ = std::min(kRingFrames - 2 * kBlock, std::max(kMinAheadFrames, 3 * stream_->getFramesPerBurst()));
     stream_->requestStart();
-    LOGI("output: %d Hz, %d frames per burst, buffer %d", stream_->getSampleRate(), stream_->getFramesPerBurst(),
-         stream_->getBufferSizeInFrames());
+    LOGI("output: %d Hz, %d frames per burst, buffer %d, rendering %d frames ahead", stream_->getSampleRate(),
+         stream_->getFramesPerBurst(), stream_->getBufferSizeInFrames(), aheadFrames_.load());
     return true;
 }
 
@@ -120,7 +121,10 @@ oboe::DataCallbackResult Player::onAudioReady(oboe::AudioStream* stream, void* a
     int got = ring_.read(out, numFrames);
     if (got < numFrames) {
         std::fill(out + size_t(got) * kChannels, out + size_t(numFrames) * kChannels, 0.f);
-        if (sounding_.load(std::memory_order_relaxed)) underruns_.fetch_add(1, std::memory_order_relaxed);
+        if (sounding_.load(std::memory_order_relaxed)) {
+            lastUnderrun_.store(numFrames - got, std::memory_order_relaxed);
+            underruns_.fetch_add(1, std::memory_order_relaxed);
+        }
     }
     return oboe::DataCallbackResult::Continue;
 }
@@ -262,7 +266,12 @@ void Player::renderLoop() {
             }
             openStream();
         }
-        if (ring_.available() < kAheadFrames && ring_.space() >= kBlock) {
+        if (const int u = underruns_.load(); u != loggedUnderruns_) {
+            LOGW("underrun %d: the output wanted %d frames more than were ready (%d ahead)", u, lastUnderrun_.load(),
+                 aheadFrames_.load());
+            loggedUnderruns_ = u;
+        }
+        if (ring_.available() < aheadFrames_.load() && ring_.space() >= kBlock) {
             auto t = Clock::now();
             renderBlock();
             if (active_) {
@@ -476,6 +485,12 @@ void Player::renderBlock() {
         }
         mix_[2 * k] *= float(master_);
         mix_[2 * k + 1] *= float(master_);
+        // The limiter: down at once to keep a peak at the ceiling, back up over ~100 ms.
+        const float peak = std::max(std::fabs(mix_[2 * k]), std::fabs(mix_[2 * k + 1]));
+        const float needed = peak > kCeiling ? kCeiling / peak : 1.0f;
+        limiterGain_ = needed < limiterGain_ ? needed : limiterGain_ + (1.0f - limiterGain_) * 0.0002f;
+        mix_[2 * k] *= limiterGain_;
+        mix_[2 * k + 1] *= limiterGain_;
     }
     if (c.loop && fedEnd >= c.loopB) wrapped_ = true;
     fed_ = wrap(fedEnd, c);
@@ -524,9 +539,9 @@ std::string Player::stats() {
     const double average = blocks_ ? busyMs_ / double(blocks_) : 0.0;
     snprintf(buf, sizeof buf,
              "render: %.0f %% of one core (%.2f ms per %.1f ms block, worst %.1f ms, %lld blocks); underruns %d; "
-             "output: burst %d, buffer %d frames, latency %.0f ms",
+             "output: burst %d, buffer %d frames, %d rendered ahead, latency %.0f ms",
              100 * average / blockMs, average, blockMs, maxBlockMs_, (long long)blocks_, underruns_.load(), burst, buffer,
-             latencyMs);
+             aheadFrames_.load(), latencyMs);
     return buf;
 }
 

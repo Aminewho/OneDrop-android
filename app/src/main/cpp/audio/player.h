@@ -68,8 +68,17 @@ public:
 
 private:
     static constexpr int kBlock = 512;          // frames rendered at a time (10.7 ms)
-    static constexpr int kRingFrames = 8192;    // 170 ms
-    static constexpr int kAheadFrames = 4096;   // how far the render thread runs ahead (85 ms)
+    static constexpr int kRingFrames = 32768;   // 680 ms: room for Bluetooth's large bursts
+    // How far the render thread runs ahead: 85 ms, or 3 of the output's bursts if that's more
+    // (Bluetooth asks for audio in much larger, less regular pieces than the speaker).
+    static constexpr int kMinAheadFrames = 4096;
+    std::atomic<int> aheadFrames_{kMinAheadFrames};
+    // A safety limiter at the very end: four stems summed (or stretched, which can overshoot)
+    // never go past this; it does nothing below it. Clipping on the way to the earbuds crackles.
+    static constexpr float kCeiling = 0.95f;
+    float limiterGain_ = 1.0f;
+    std::atomic<int> lastUnderrun_{0};  // frames missing in the last underrun (for the log)
+    int loggedUnderruns_ = 0;
     static constexpr float kTonalityHz = 8000;  // as the desktop (signalsmith.ts)
     static constexpr double kFadeOut = 0.050, kFadeIn = 0.020;  // seconds, as the desktop
     static constexpr int kLoopCrossfade = 240;  // 5 ms blend into the loop's start, no click at B
