@@ -1,8 +1,9 @@
-Now: done; final report to the coordinator. Waiting on: the separation pipeline to feed bass + other (not the whole song) to the chords, and the app's integration (README, "Integration").
+Now: done; reported to the coordinator. Waiting on the app's integration (README, "Integration").
 
 ## Log (newest first)
 
 **2026-11-26**
+- The separation agent fixed the input: its pipeline now gives the chords bass + other, taken from the separation as the stems come out (checked on the PC: the right signal).
 - **Found an integration bug**: the separation pipeline prepared the chords' input from the whole song. The chords must come from the separated bass + other: from the whole song only 63-92 % of the time the desktop's chord (bass + other: 98.4-100 %, 6 songs). Told the separation agent (with a fix: take bass and other from the separator as they come out) and the coordinator.
 - `chordsJson()` added to the C++: the chords as the desktop stores them; on all 6 songs it parses to exactly the desktop's list.
 - **Pieces of a song don't work**: the network on 4-min pieces with 30 s of context gives the desktop's chord only 77-95 % of the time (2-min pieces: 75-97 %). The whole-song run stays (README, "Long recordings", with the exact options and their cost).

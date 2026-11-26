@@ -105,10 +105,10 @@ desktop's stems at 44.1 kHz mixed in float, halved to 22050 Hz), share of the ti
 desktop's chord on the 6 songs: bass + other 99.9, 100, 99.7, 99.9, 99.4, 98.4 %; all 4 stems
 (i.e. the song itself) 63.1, 89.6, 64.4, 80.0, 91.6, 80.8 %. (What separates the float mix from
 100 % is the mix itself, not our code: from the desktop's own mix, ffmpeg `amix` into a 16-bit
-WAV, through the same halving filter, the chords are identical on all 6.) `separate/song_pipeline`'s `SongResult.chordInput` was made from the song: it
-should accumulate `(bassL + bassR + otherL + otherR) / 4` (any scale: the network normalizes) from
-the separator's sink as the stems come out (model order: drums 0, bass 1, other 2, vocals 3)
-through a streaming `dsp::Resampler(1, 44100, 22050)`: 5.3 MB a minute.
+WAV, through the same halving filter, the chords are identical on all 6.) `separate/song_pipeline`'s
+`SongResult.chordInput` was first made from the song; since 2026-11-26 it is `(bassL + bassR +
+otherL + otherR) / 4` taken from the separator's sink as the stems come out, through a streaming
+`dsp::Resampler(1, 44100, 22050)` (5.3 MB a minute): the right input.
 
 1. **CMake** (`app/src/main/cpp/CMakeLists.txt`), in `add_library(onedrop_core SHARED …)`:
    ```cmake
