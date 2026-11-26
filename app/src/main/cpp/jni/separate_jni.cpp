@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 
+#include <opus.h>
 #include <opusfile.h>
 
 #include "chords/chords.h"
@@ -61,8 +62,57 @@ std::string utf8(JNIEnv* env, jstring s) {
     return result;
 }
 
-// An Ogg Opus file, as opusfile gives it: 48 kHz stereo floats.
+// The app's packet file (AudioInput.kt: YouTube's Opus packets copied out of the WebM): "ODPK",
+// channels (1 byte), pre-skip (2), length in 48 kHz samples (8, 0 if unknown), then each packet:
+// its length (4) and bytes; little-endian. Decoded with libopus to 48 kHz stereo floats, the
+// pre-skip dropped and the end trimmed to the length, as opusfile would.
+std::string decodePackets(FILE* file, const std::string& path, std::vector<float>& out) {
+    unsigned char header[11];
+    if (fread(header, 1, sizeof header, file) != sizeof header) return "truncated " + path;
+    const int channels = header[0];
+    const int preSkip = header[1] | (header[2] << 8);
+    uint64_t length = 0;
+    for (int i = 0; i < 8; ++i) length |= uint64_t(header[3 + i]) << (8 * i);
+    if (channels < 1 || channels > 2) return "unsupported Opus: " + std::to_string(channels) + " channels";
+    int error = 0;
+    std::unique_ptr<OpusDecoder, decltype(&opus_decoder_destroy)> decoder(opus_decoder_create(48000, channels, &error),
+                                                                           &opus_decoder_destroy);
+    if (!decoder) return "can't make an Opus decoder (" + std::to_string(error) + ")";
+    if (length > 0) out.reserve(size_t(length) * 2);
+    std::vector<unsigned char> packet;
+    std::vector<float> pcm(size_t(5760) * channels);  // 120 ms, Opus's largest frame
+    int64_t skip = preSkip;
+    for (;;) {
+        unsigned char size[4];
+        if (fread(size, 1, 4, file) != 4) break;
+        const uint32_t n = size[0] | (size[1] << 8) | (size[2] << 16) | (uint32_t(size[3]) << 24);
+        if (n > (1u << 20)) return "bad packet in " + path;
+        packet.resize(n);
+        if (fread(packet.data(), 1, n, file) != n) break;
+        const int frames = opus_decode_float(decoder.get(), packet.data(), opus_int32(n), pcm.data(), 5760, 0);
+        if (frames < 0) continue;  // a damaged packet: skip it, as players do
+        for (int i = 0; i < frames; ++i) {
+            if (skip > 0) {
+                --skip;
+                continue;
+            }
+            const float l = pcm[size_t(i) * channels];
+            out.push_back(l);
+            out.push_back(channels == 2 ? pcm[size_t(i) * channels + 1] : l);
+        }
+    }
+    if (length > 0 && out.size() / 2 > length) out.resize(size_t(length) * 2);
+    return out.empty() ? "no audio in " + path : "";
+}
+
+// An Ogg Opus file (opusfile), or the app's packet file: 48 kHz stereo floats.
 std::string decodeOpus(const std::string& path, std::vector<float>& out) {
+    {
+        std::unique_ptr<FILE, decltype(&fclose)> file(fopen(path.c_str(), "rb"), &fclose);
+        if (!file) return "can't open " + path;
+        char magic[4] = {};
+        if (fread(magic, 1, 4, file.get()) == 4 && std::string(magic, 4) == "ODPK") return decodePackets(file.get(), path, out);
+    }
     int error = 0;
     std::unique_ptr<OggOpusFile, decltype(&op_free)> file(op_open_file(path.c_str(), &error), &op_free);
     if (!file) return "can't open " + path + " (opusfile error " + std::to_string(error) + ")";

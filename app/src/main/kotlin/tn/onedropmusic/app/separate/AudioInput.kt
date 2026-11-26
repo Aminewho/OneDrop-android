@@ -3,7 +3,6 @@ package tn.onedropmusic.app.separate
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.media.MediaMuxer
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -12,8 +11,10 @@ import java.nio.ByteOrder
 
 /**
  * A downloaded or imported song made ready for the native job (NativeSeparator):
- * - Opus (YouTube's audio, in WebM): its packets copied into an Ogg file, which opusfile reads (a
- *   few seconds, nothing re-encoded);
+ * - Opus (YouTube's audio, in WebM): its packets copied as they are into a simple file the native
+ *   side decodes with libopus (nothing re-encoded; far faster than Android's decoder, which takes
+ *   a call per 20 ms packet). Not via MediaMuxer's Ogg: opusfile rejects the granule positions it
+ *   writes (OP_EBADTIMESTAMP, seen on a Galaxy A56, Android 16);
  * - anything else Android can decode (AAC, MP3, FLAC, WAV...): decoded to raw 16-bit PCM.
  */
 sealed class AudioInput {
@@ -35,8 +36,9 @@ sealed class AudioInput {
                 extractor.selectTrack(track)
                 val format = extractor.getTrackFormat(track)
                 val duration = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) / 1e6 else 0.0
-                return if (format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_OPUS) {
-                    Opus(remuxToOgg(extractor, format, File(workDir, "input.opus")), duration)
+                val head = if (format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_OPUS) opusHead(format) else null
+                return if (head != null) {
+                    Opus(dumpOpusPackets(extractor, head, duration, File(workDir, "input.opuspk")), duration)
                 } else {
                     decodeToPcm(extractor, format, File(workDir, "input.pcm"), duration)
                 }
@@ -45,23 +47,43 @@ sealed class AudioInput {
             }
         }
 
-        private fun remuxToOgg(extractor: MediaExtractor, format: MediaFormat, out: File): File {
-            val muxer = MediaMuxer(out.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG)
-            try {
-                val track = muxer.addTrack(format)
-                muxer.start()
-                val buffer = ByteBuffer.allocateDirect(1 shl 16)
-                val info = MediaCodec.BufferInfo()
+        private class OpusHead(val channels: Int, val preSkip: Int)
+
+        /** The stream's OpusHead (Android's csd-0): channels and pre-skip; null if not usable here. */
+        private fun opusHead(format: MediaFormat): OpusHead? {
+            val csd = format.getByteBuffer("csd-0") ?: return null
+            val head = ByteArray(csd.remaining()).also { csd.duplicate().get(it) }
+            if (head.size < 19 || String(head, 0, 8, Charsets.US_ASCII) != "OpusHead") return null
+            val channels = head[9].toInt() and 0xff
+            val preSkip = (head[10].toInt() and 0xff) or ((head[11].toInt() and 0xff) shl 8)
+            val mapping = head[18].toInt() and 0xff
+            return if (channels in 1..2 && mapping == 0) OpusHead(channels, preSkip) else null
+        }
+
+        /**
+         * The packet file (read by jni/separate_jni.cpp): "ODPK", channels (1 byte), pre-skip (2), the
+         * song's length in 48 kHz samples (8, 0 if unknown), then each packet: its length (4) and its
+         * bytes. Little-endian.
+         */
+        private fun dumpOpusPackets(extractor: MediaExtractor, head: OpusHead, duration: Double, out: File): File {
+            BufferedOutputStream(FileOutputStream(out), 1 shl 20).use { stream ->
+                val header = ByteBuffer.allocate(15).order(ByteOrder.LITTLE_ENDIAN)
+                header.put("ODPK".toByteArray(Charsets.US_ASCII))
+                header.put(head.channels.toByte())
+                header.putShort(head.preSkip.toShort())
+                header.putLong(Math.round(duration * 48000))
+                stream.write(header.array())
+                val buffer = ByteBuffer.allocate(1 shl 16)
+                val length = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN)
                 while (true) {
+                    buffer.clear()
                     val size = extractor.readSampleData(buffer, 0)
                     if (size < 0) break
-                    info.set(0, size, extractor.sampleTime, 0)
-                    muxer.writeSampleData(track, buffer, info)
+                    length.clear()
+                    stream.write(length.putInt(size).array())
+                    stream.write(buffer.array(), 0, size)
                     extractor.advance()
                 }
-                muxer.stop()
-            } finally {
-                muxer.release()
             }
             return out
         }
