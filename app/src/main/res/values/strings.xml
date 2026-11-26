@@ -32,4 +32,27 @@
     <string name="stem_other">Other</string>
     <string name="mute_short">M</string>
     <string name="solo_short">S</string>
+
+    <string name="add_song">Add a song</string>
+    <string name="search_hint">Search YouTube or paste a link</string>
+    <string name="search">Search</string>
+    <string name="import_file">Import a file from the phone</string>
+    <string name="import_failed">Couldn\'t read that file.</string>
+    <string name="search_failed">Search failed: %1$s</string>
+    <string name="no_results">No results.</string>
+    <string name="separate">Separate</string>
+    <string name="in_library">In library</string>
+    <string name="dismiss">OK</string>
+
+    <string name="separation_channel">Separating songs</string>
+    <string name="separation_starting">Starting…</string>
+    <string name="separation_models_missing">The separation\'s models are missing (%1$s)</string>
+    <string name="stage_queued">Waiting</string>
+    <string name="stage_downloading">Downloading</string>
+    <string name="stage_preparing">Preparing the audio</string>
+    <string name="stage_separating">Separating</string>
+    <string name="stage_chords">Finding the chords</string>
+    <string name="stage_done">Added to the library</string>
+    <string name="stage_failed">Failed: %1$s</string>
+    <string name="stage_cancelled">Cancelled</string>
 </resources>

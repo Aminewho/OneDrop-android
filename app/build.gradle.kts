@@ -25,7 +25,11 @@ android {
         }
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_STL=c++_shared")
+                arguments += listOf(
+                    "-DANDROID_STL=c++_shared",
+                    // ONNX Runtime's headers and library for the C++ (see extractOrt below).
+                    "-DORT_DIR=${layout.buildDirectory.dir("ort").get().asFile.invariantSeparatorsPath}",
+                )
             }
         }
     }
@@ -88,4 +92,18 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
 
     testImplementation(libs.junit)
+}
+
+// The C++ (separation, chords) links the libonnxruntime.so the AAR puts in the APK; the AAR has no
+// prefab, so its headers and library are extracted for CMake.
+val ortNative by configurations.creating
+dependencies {
+    ortNative("com.microsoft.onnxruntime:onnxruntime-android:${libs.versions.onnxruntime.get()}@aar")
+}
+val extractOrt by tasks.registering(Copy::class) {
+    from({ zipTree(ortNative.singleFile) }) { include("headers/**", "jni/arm64-v8a/libonnxruntime.so") }
+    into(layout.buildDirectory.dir("ort"))
+}
+tasks.configureEach {
+    if (name.startsWith("configureCMake") || name.startsWith("buildCMake")) dependsOn(extractOrt)
 }

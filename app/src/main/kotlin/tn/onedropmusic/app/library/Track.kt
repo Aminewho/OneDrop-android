@@ -25,6 +25,22 @@ data class Track(
 
     companion object {
         const val FILE = "track.json"
+        /** The stems' order on the player's screen: the desktop's. */
+        val STEMS = listOf("vocals", "drums", "bass", "other")
+
+        /** Writes a separated song's track.json into [dir], next to its stems. */
+        fun write(dir: File, id: String, title: String, duration: Double, bpm: Double?, key: String?, chordsJson: String) {
+            val json = JSONObject()
+                .put("id", id)
+                .put("title", title)
+                .put("duration", Math.round(duration * 1000) / 1000.0)
+                .put("bpm", bpm ?: JSONObject.NULL)
+                .put("key", key ?: JSONObject.NULL)
+                .put("chords", org.json.JSONArray(chordsJson))
+                .put("stems", org.json.JSONArray(STEMS))
+                .put("sampleRate", 48000)
+            File(dir, FILE).writeText(json.toString(1))
+        }
 
         fun read(dir: File): Track? = runCatching {
             val json = JSONObject(File(dir, FILE).readText())

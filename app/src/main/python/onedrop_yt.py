@@ -12,8 +12,14 @@ web server around them, and with three differences:
 
 import json
 import os
+import re
 
 import yt_dlp
+
+# A pasted link (watch, youtu.be, shorts, embed, live) or a bare 11-character id: that video, not
+# a search for the text (as the desktop's Videos page).
+_LINK = re.compile(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})")
+_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 _COMMON = {
     "quiet": True,
@@ -38,22 +44,34 @@ def _options(verify, **extra):
     return opts
 
 
+def _result(entry):
+    return {
+        "videoId": entry.get("id"),
+        "title": entry.get("title"),
+        "channelTitle": entry.get("uploader") or entry.get("channel"),
+        "duration": entry.get("duration"),
+        "viewCount": entry.get("view_count"),
+    }
+
+
 def search(query, max_results=5, verify=True):
     opts = _options(verify, extract_flat="in_playlist", skip_download=True)
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(f"ytsearch{int(max_results)}:{query}", download=False)
-    results = []
-    for entry in info.get("entries") or []:
-        if not entry:
-            continue
-        results.append({
-            "videoId": entry.get("id"),
-            "title": entry.get("title"),
-            "channelTitle": entry.get("uploader") or entry.get("channel"),
-            "duration": entry.get("duration"),
-            "viewCount": entry.get("view_count"),
-        })
-    return json.dumps(results)
+    return json.dumps([_result(e) for e in info.get("entries") or [] if e])
+
+
+def lookup(text, max_results=10, verify=True):
+    """A link or an id: that one video; anything else: a search."""
+    text = (text or "").strip()
+    match = _LINK.search(text)
+    video = match.group(1) if match else (text if _ID.match(text) else None)
+    if video is None:
+        return search(text, max_results, verify)
+    opts = _options(verify, skip_download=True)
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(f"https://www.youtube.com/watch?v={video}", download=False, process=False)
+    return json.dumps([_result(info)])
 
 
 def download(video_id, out_dir, progress=None, verify=True):
