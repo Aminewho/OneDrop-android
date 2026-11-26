@@ -30,6 +30,8 @@
     <string name="stem_drums">Drums</string>
     <string name="stem_bass">Bass</string>
     <string name="stem_other">Other</string>
+    <string name="stem_guitar">Guitar</string>
+    <string name="stem_piano">Piano</string>
     <string name="mute_short">M</string>
     <string name="solo_short">S</string>
 

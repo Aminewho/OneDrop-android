@@ -241,6 +241,8 @@ private fun StemRow(stem: PlayerViewModel.StemState, index: Int, vm: PlayerViewM
         "drums" -> stringResource(R.string.stem_drums)
         "bass" -> stringResource(R.string.stem_bass)
         "other" -> stringResource(R.string.stem_other)
+        "guitar" -> stringResource(R.string.stem_guitar)
+        "piano" -> stringResource(R.string.stem_piano)
         else -> stem.name
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
