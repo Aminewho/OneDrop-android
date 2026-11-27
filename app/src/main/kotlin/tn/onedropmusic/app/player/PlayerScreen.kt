@@ -57,7 +57,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayerScreen(vm: PlayerViewModel, onBack: () -> Unit) {
+fun PlayerScreen(vm: Playback, onBack: () -> Unit) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val track = ui.track ?: return
 
@@ -141,7 +141,7 @@ fun PlayerScreen(vm: PlayerViewModel, onBack: () -> Unit) {
                     label = stringResource(R.string.tempo),
                     value = bpm?.let { stringResource(R.string.bpm_value, formatBpm(it)) } ?: stringResource(R.string.unknown),
                     changed = bpm != null && bpm != ui.originalBpm,
-                    canDown = bpm != null && bpm > PlayerViewModel.MIN_BPM,
+                    canDown = bpm != null && bpm > Playback.MIN_BPM,
                     canUp = bpm != null && bpm < (ui.originalBpm ?: 0.0),
                     onDown = { vm.changeBpm(-1.0) },
                     onUp = { vm.changeBpm(+1.0) },
@@ -168,7 +168,7 @@ fun PlayerScreen(vm: PlayerViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Transport(ui: PlayerViewModel.UiState, vm: PlayerViewModel) {
+private fun Transport(ui: Playback.UiState, vm: Playback) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         IconToggleButton(checked = ui.loopOn, onCheckedChange = { vm.toggleLoop() }) {
             Icon(
@@ -190,7 +190,7 @@ private fun Transport(ui: PlayerViewModel.UiState, vm: PlayerViewModel) {
 }
 
 @Composable
-private fun LoopRow(ui: PlayerViewModel.UiState, vm: PlayerViewModel, position: Double) {
+private fun LoopRow(ui: Playback.UiState, vm: Playback, position: Double) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { vm.setLoopPoint(true, position) }) { Text(stringResource(R.string.loop_set_a)) }
         Text(
@@ -235,7 +235,7 @@ private fun Stepper(
 }
 
 @Composable
-private fun StemRow(stem: PlayerViewModel.StemState, index: Int, vm: PlayerViewModel) {
+private fun StemRow(stem: Playback.StemState, index: Int, vm: Playback) {
     val name = when (stem.name) {
         "vocals" -> stringResource(R.string.stem_vocals)
         "drums" -> stringResource(R.string.stem_drums)

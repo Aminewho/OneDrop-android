@@ -47,6 +47,7 @@
     <string name="dismiss">OK</string>
 
     <string name="separation_channel">Separating songs</string>
+    <string name="playback_channel">Playing</string>
     <string name="separation_starting">Starting…</string>
     <string name="models_download_failed">Couldn\'t download the separation\'s models: %1$s</string>
     <string name="stage_models">First time: downloading the models (%1$d MB)</string>

@@ -25,12 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewmodel.compose.viewModel
 import tn.onedropmusic.app.audio.PcmCache
 import tn.onedropmusic.app.library.Library
 import tn.onedropmusic.app.library.LibraryScreen
 import tn.onedropmusic.app.player.PlayerScreen
-import tn.onedropmusic.app.player.PlayerViewModel
+import tn.onedropmusic.app.player.Playback
 import tn.onedropmusic.app.ui.OneDropTheme
 
 class MainActivity : ComponentActivity() {
@@ -61,7 +60,7 @@ private fun App() {
     val jobs by Jobs.jobs.collectAsStateWithLifecycle()
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
-    val player: PlayerViewModel = viewModel()
+    val player = remember { Playback.apply { init(context) } }
 
     // The separation's progress is shown in a notification: ask once, when the first song is added.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -88,6 +87,7 @@ private fun App() {
                 player.open(track)
             },
             onDelete = { track ->
+                if (player.state.value.track?.id == track.id) player.close()  // it may be playing
                 library.delete(track)
                 cache.remove(track.id)
                 tracks = library.tracks()

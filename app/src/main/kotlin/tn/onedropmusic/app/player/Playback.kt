@@ -1,13 +1,18 @@
 package tn.onedropmusic.app.player
 
-import android.app.Application
+import android.content.Context
+import android.content.Intent
 import android.util.Log
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tn.onedropmusic.app.audio.NativePlayer
@@ -19,14 +24,22 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * The player screen's state and actions, with the desktop Separator's rules (pages/Separator.tsx,
- * hooks/useBpm.ts, lib/transpose.ts): tempo from the detected BPM, down to 40 and back up to it;
- * transposition −12…+12, not the drums; the vocals keep their formants; −5 s / +5 s (wrapping at the
- * end); an A-B loop over the whole song until its markers move.
+ * The song being played, for the whole app: the player screen shows it and drives it, and
+ * [PlaybackService] keeps it playing with the app in the background or the screen locked (media
+ * notification, lock-screen and earbud controls, audio focus). It lives as long as the process, not
+ * as long as a screen.
+ *
+ * The desktop Separator's rules (pages/Separator.tsx, hooks/useBpm.ts, lib/transpose.ts): tempo from
+ * the detected BPM, down to 40 and back up to it; transposition −12…+12, not the drums; the vocals
+ * keep their formants; −5 s / +5 s (wrapping at the end); an A-B loop over the whole song until its
+ * markers move.
  */
-class PlayerViewModel(app: Application) : AndroidViewModel(app) {
-    private val cache = PcmCache(app)
+object Playback {
+    private lateinit var app: Context
+    private val cache by lazy { PcmCache(app) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var player: NativePlayer? = null
+    private var watcher: Job? = null
 
     data class StemState(val name: String, val gain: Float = DEFAULT_GAIN, val muted: Boolean = false, val solo: Boolean = false)
 
@@ -53,12 +66,18 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state
 
+    /** Once, with any context (the application's is kept). */
+    fun init(context: Context) {
+        if (!::app.isInitialized) app = context.applicationContext
+    }
+
     fun open(track: Track) {
         if (_state.value.track?.id == track.id && _state.value.error == null) return
         player?.close()
         player = null
+        watcher?.cancel()
         _state.value = UiState(track = track, loading = true, bpm = track.bpm, stems = track.stems.map { StemState(it) })
-        viewModelScope.launch {
+        scope.launch {
             val started = System.nanoTime()
             val (opened, error) = withContext(Dispatchers.IO) {
                 cache.prepare(track)
@@ -101,7 +120,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Seconds being heard; called every frame by the screen. */
+    /** Seconds being heard. */
     fun position(): Double = player?.position ?: 0.0
 
     /** The engine stops by itself at the end of the song: follow it. */
@@ -111,11 +130,30 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (playing != _state.value.playing) _state.update { it.copy(playing = playing) }
     }
 
-    fun togglePlay() {
+    fun play() {
         val p = player ?: return
-        if (_state.value.playing) p.pause() else p.play()
-        _state.update { it.copy(playing = !it.playing) }
+        if (_state.value.playing) return
+        p.play()
+        _state.update { it.copy(playing = true) }
+        // Keeps the music going outside the app; the service follows [state] from there.
+        ContextCompat.startForegroundService(app, Intent(app, PlaybackService::class.java))
+        watcher?.cancel()
+        watcher = scope.launch {  // the end of the song, with no screen to notice it
+            while (isActive && _state.value.playing) {
+                delay(500)
+                syncPlaying()
+            }
+        }
     }
+
+    fun pause() {
+        val p = player ?: return
+        if (!_state.value.playing) return
+        p.pause()
+        _state.update { it.copy(playing = false) }
+    }
+
+    fun togglePlay() = if (_state.value.playing) pause() else play()
 
     fun seek(seconds: Double) {
         player?.seek(seconds.coerceIn(0.0, _state.value.duration))
@@ -198,26 +236,27 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stats(): String = player?.stats ?: ""
 
-    override fun onCleared() {
+    /** Stops and lets the song go (its notification dismissed, or the song deleted). */
+    fun close() {
+        watcher?.cancel()
         player?.close()
         player = null
+        _state.value = UiState()
     }
 
-    companion object {
-        private const val TAG = "OneDropPlayer"
-        const val DEFAULT_GAIN = 0.8f  // the desktop's starting volume
-        const val MIN_BPM = 40.0
-        const val LOOP_START = 0.01   // the desktop's A when the loop covers the whole song
-        const val MIN_LOOP = 0.5      // seconds between A and B
+    private const val TAG = "OneDropPlayer"
+    const val DEFAULT_GAIN = 0.8f  // the desktop's starting volume
+    const val MIN_BPM = 40.0
+    const val LOOP_START = 0.01   // the desktop's A when the loop covers the whole song
+    const val MIN_LOOP = 0.5      // seconds between A and B
 
-        /** The stems' waveforms summed, scaled so the loudest point fills the height. */
-        fun mixWaveform(stems: List<FloatArray>): FloatArray {
-            if (stems.isEmpty()) return FloatArray(0)
-            val out = FloatArray(stems.minOf { it.size })
-            for (s in stems) for (i in out.indices) out[i] += s[i]
-            val peak = out.maxOfOrNull { abs(it) }?.takeIf { it > 0f } ?: 1f
-            for (i in out.indices) out[i] /= peak
-            return out
-        }
+    /** The stems' waveforms summed, scaled so the loudest point fills the height. */
+    fun mixWaveform(stems: List<FloatArray>): FloatArray {
+        if (stems.isEmpty()) return FloatArray(0)
+        val out = FloatArray(stems.minOf { it.size })
+        for (s in stems) for (i in out.indices) out[i] += s[i]
+        val peak = out.maxOfOrNull { abs(it) }?.takeIf { it > 0f } ?: 1f
+        for (i in out.indices) out[i] /= peak
+        return out
     }
 }
