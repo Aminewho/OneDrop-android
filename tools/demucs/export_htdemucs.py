@@ -24,24 +24,27 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 from desktop import pretrained_models  # noqa: E402
 
-# Same model files as the desktop app (PythonTools.java sets these).
+# Same model files as the desktop app (PythonTools.java sets these); models it hasn't (the 6-stem
+# one) download from Meta into tools/out/torch.
 os.environ.setdefault("HF_HOME", str(pretrained_models() / "hf_cache"))
-os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TORCH_HOME", str(OUT / "torch"))
 
 import reference  # noqa: E402
 from htdemucs_core import HTDemucsCore, band_decoder_convs, chunk_attention  # noqa: E402
 
 
-def load_model():
+def load_model(name="htdemucs"):
+    """htdemucs (4 stems, the desktop's: its own files) or htdemucs_6s (6 stems, the Android app's
+    since 2026-11-27: downloaded by demucs from Meta into tools/out/torch)."""
     from demucs.pretrained import get_model
 
-    bag = get_model("htdemucs")
+    bag = get_model(name)
     assert len(bag.models) == 1
     model = bag.models[0].eval()
     assert model.samplerate == reference.SAMPLE_RATE
     assert int(model.segment * model.samplerate) == reference.SEGMENT
     assert (model.nfft, model.hop_length) == (reference.NFFT, reference.HOP)
-    assert tuple(model.sources) == reference.SOURCES, model.sources
+    print(f"{name}: sources {list(model.sources)}, {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M parameters")
     return bag, model
 
 
@@ -112,6 +115,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fp16", action="store_true", help="also write a half-precision copy")
     ap.add_argument("--opset", type=int, default=17)
+    ap.add_argument("--name", default="htdemucs", help="htdemucs (4 stems) or htdemucs_6s (6 stems, the app's)")
     ap.add_argument("--attn-chunks", type=int, default=8,
                     help="compute attention this many query blocks at a time (memory); 0 = as the original")
     ap.add_argument("--conv-budget-mb", type=float, default=48,
@@ -119,7 +123,7 @@ def main():
     args = ap.parse_args()
     OUT.mkdir(exist_ok=True)
 
-    _, model = load_model()
+    _, model = load_model(args.name)
     rng = np.random.default_rng(0)
     seg = (0.1 * rng.standard_normal((2, reference.SEGMENT))).astype(np.float32)
     _, mag = reference.spec(seg)
@@ -139,7 +143,7 @@ def main():
     print(f"NumPy steps + PyTorch core vs original model: SNR {snr(original, ours):.1f} dB")
 
     # 2. Export.
-    path = OUT / "htdemucs.onnx"
+    path = OUT / f"{args.name}.onnx"
     t = time.time()
     torch.onnx.export(
         core,
@@ -159,7 +163,7 @@ def main():
 
     paths = [path]
     if args.fp16:
-        p16 = OUT / "htdemucs_fp16w.onnx"
+        p16 = OUT / f"{args.name}_fp16w.onnx"
         onnx.save(weights_to_fp16(onnx.load(str(path))), str(p16))
         onnx.checker.check_model(str(p16))
         print(f"wrote {p16.name}, {p16.stat().st_size / 1e6:.1f} MB")

@@ -25,8 +25,8 @@ data class Track(
 
     companion object {
         const val FILE = "track.json"
-        /** The stems' order on the player's screen: the desktop's. */
-        val STEMS = listOf("vocals", "drums", "bass", "other")
+        /** The stems' order on the player's screen: the desktop's, with the 6-stem model's guitar and piano before "other". */
+        val STEMS = listOf("vocals", "drums", "bass", "guitar", "piano", "other")
 
         /** Writes a separated song's track.json into [dir], next to its stems. */
         fun write(dir: File, id: String, title: String, duration: Double, bpm: Double?, key: String?, chordsJson: String) {

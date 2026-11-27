@@ -69,11 +69,12 @@ def split(model_path: Path, cuts: list[str]):
         later = {i for n in nodes[starts[part + 1]:] for i in n.input}
         outputs = [o for n in span for o in n.output if o in later or o in graph_outputs]
         sub = weights_to_fp16(extractor.extract_model(inputs, outputs))
-        path = OUT / f"htdemucs_part{part}.onnx"
+        path = OUT / f"{model_path.stem}_part{part}.onnx"  # htdemucs_part0.onnx, htdemucs_6s_part0.onnx...
         onnx.save(sub, str(path))
         parts.append({"file": path.name, "inputs": inputs, "outputs": outputs})
         print(f"part {part}: {len(span)} nodes, {len(inputs)} inputs, {len(outputs)} outputs, {path.stat().st_size / 1e6:.1f} MB")
-    (OUT / "parts.json").write_text(json.dumps(parts, indent=1))
+    listing = "parts.json" if model_path.stem == "htdemucs" else f"{model_path.stem}_parts.json"
+    (OUT / listing).write_text(json.dumps(parts, indent=1))
     return parts
 
 

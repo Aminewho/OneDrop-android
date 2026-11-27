@@ -27,7 +27,8 @@ SAMPLE_RATE = 44100
 SEGMENT = 343980  # int(Fraction(39, 5) * 44100), the model's training length
 NFFT = 4096
 HOP = 1024
-SOURCES = ("drums", "bass", "other", "vocals")  # the model's output order
+SOURCES = ("drums", "bass", "other", "vocals")  # htdemucs' output order
+SOURCES_6S = ("drums", "bass", "other", "vocals", "guitar", "piano")  # htdemucs_6s' (the app's)
 
 # torch.hann_window(4096) is periodic
 WINDOW = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(NFFT) / NFFT)).astype(np.float64)
@@ -121,7 +122,7 @@ def separate(wav, core, overlap=0.1, progress=None):
     mix = (wav - mean) / std
 
     n = mix.shape[-1]
-    out = np.zeros((len(SOURCES), 2, n))
+    out = None  # (sources, 2, n): as many sources as the model gives (4, or 6 for htdemucs_6s)
     sum_weight = np.zeros(n)
     weight = transition_weight()
     offsets = segment_offsets(n, overlap)
@@ -137,6 +138,8 @@ def separate(wav, core, overlap=0.1, progress=None):
         padded = np.pad(mix[:, lo:hi], ((0, 0), (lo - start, start + SEGMENT - hi)))
         res = separate_segment(padded, core)
         res = res[..., left:left + length]  # center_trim
+        if out is None:
+            out = np.zeros((res.shape[0], 2, n))
         out[..., offset:offset + length] += weight[:length] * res
         sum_weight[offset:offset + length] += weight[:length]
         if progress:

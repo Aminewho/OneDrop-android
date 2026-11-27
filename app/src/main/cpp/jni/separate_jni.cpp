@@ -1,11 +1,11 @@
 // JNI for tn.onedropmusic.app.separate.NativeSeparator: a song's whole native job, from its
-// downloaded (or imported) audio to its four Opus stems, BPM, chords and the key's input.
+// downloaded (or imported) audio to its six Opus stems, BPM, chords and the key's input.
 //
 //   1. the input to 48 kHz stereo floats: an Ogg Opus file (opusfile; YouTube's Opus, remuxed
 //      from WebM by the app), or raw 16-bit PCM at any rate (what Android's decoders give for the
 //      rest: AAC downloads, imported files), resampled;
 //   2. separate::processSong (separate/song_pipeline.h): the stems' files, the BPM, the chords'
-//      input (bass + other, mono 22050 Hz);
+//      input (bass + other + guitar + piano, mono 22050 Hz);
 //   3. the separation model unloaded (0.6 GB), then the chord model loaded and run
 //      (chords/chords.h), and unloaded.
 //

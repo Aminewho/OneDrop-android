@@ -22,8 +22,8 @@ namespace onedrop::separate {
 
 namespace {
 
-const char* kStemFiles[kSources] = {"drums.opus", "bass.opus", "other.opus", "vocals.opus"};
-constexpr int kBass = 1, kOther = 2;  // the model's order
+const char* kStemFiles[kSources] = {"drums.opus", "bass.opus", "other.opus", "vocals.opus", "guitar.opus", "piano.opus"};
+constexpr int kBass = 1, kOther = 2, kGuitar = 4, kPiano = 5;  // the model's order
 
 using Clock = std::chrono::steady_clock;
 double secondsSince(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
@@ -251,11 +251,16 @@ std::string processSong(Separator& separator, std::vector<float> song48, const S
             }
             std::string e = chords.error();
             if (!e.empty()) return e;
-            // Mono of bass + other: the scale doesn't matter (the chord network normalizes).
+            // The desktop's chords read bass + other of the 4-stem model, whose "other" held guitar
+            // and piano too: here bass + other + guitar + piano, in mono. The scale doesn't matter
+            // (the chord network normalizes).
             std::vector<float> mono(static_cast<size_t>(count));
-            const float* b = stems[kBass];
-            const float* o = stems[kOther];
-            for (int64_t j = 0; j < count; ++j) mono[j] = (b[2 * j] + b[2 * j + 1] + o[2 * j] + o[2 * j + 1]) * 0.25f;
+            const float* parts[] = {stems[kBass], stems[kOther], stems[kGuitar], stems[kPiano]};
+            for (int64_t j = 0; j < count; ++j) {
+                float sum = 0;
+                for (const float* p : parts) sum += p[2 * j] + p[2 * j + 1];
+                mono[j] = sum * 0.25f;
+            }
             chords.push(std::move(mono));
             return "";
         },

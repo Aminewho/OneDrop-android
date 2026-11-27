@@ -8,7 +8,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * The models the separation needs, not in the APK (they'd make it 100 MB larger): htdemucs in two
+ * The models the separation needs, not in the APK (they'd make it 70 MB larger): htdemucs_6s in two
  * parts (tools/demucs/split.py) and the chord recognizer (tools/chords). Downloaded once, on the
  * first separation, from their own release of the public OneDrop-releases repository (a
  * pre-release, never "latest": the desktop's helper reads that repo's latest release), and checked
@@ -77,9 +77,10 @@ class Models(context: Context) {
     }
 
     companion object {
-        private const val BASE_URL = "https://github.com/Aminewho/OneDrop-releases/releases/download/android-models-v1/"
-        val PART0 = Model("htdemucs_part0.onnx", 76_984_759, "fa3d941936849508826f1d8b17798ce4ed0312aaf48cba7335d9a3aa300db980")
-        val PART1 = Model("htdemucs_part1.onnx", 13_855_533, "4e62d418ef43e44dec98336b01c7ab296ea76bd3792ee6baaed02b233ce468eb")
+        // 6 stems (htdemucs_6s, the user's choice on 2026-11-27; the 4-stem android-models-v1 is no longer used).
+        private const val BASE_URL = "https://github.com/Aminewho/OneDrop-releases/releases/download/android-models-6s/"
+        val PART0 = Model("htdemucs_6s_part0.onnx", 46_369_045, "115e87a99eec990c0179a4841e9783d6358dbcdbf621e66b4ba738c09a8330a7")
+        val PART1 = Model("htdemucs_6s_part1.onnx", 13_864_888, "2f0133954bc238098bc254d31acfa3c8872feb4b1779bce7e0209af7808a6821")
         val CHORDS = Model("chordnet.onnx", 9_572_976, "2e57c1e8678734140f5291cf1e648c89e8e5f1dc54d0d6be24a606e3918ed21e")
         val ALL = listOf(PART0, PART1, CHORDS)
         val TOTAL_MB: Long get() = ALL.sumOf { it.size } / 1_000_000

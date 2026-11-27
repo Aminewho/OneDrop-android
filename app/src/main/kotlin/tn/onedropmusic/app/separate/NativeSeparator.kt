@@ -1,8 +1,8 @@
 package tn.onedropmusic.app.separate
 
 /**
- * A song's whole native job (src/main/cpp/jni/separate_jni.cpp): the audio → four Opus stems
- * (drums, bass, other, vocals) in an output folder, the BPM, the chords (lv_chordia's, as the
+ * A song's whole native job (src/main/cpp/jni/separate_jni.cpp): the audio → six Opus stems
+ * (drums, bass, other, vocals, guitar, piano) in an output folder, the BPM, the chords (lv_chordia's, as the
  * desktop), and the key's input. One per song: it loads the separation model (1.2-1.8 s, ~0.6 GB)
  * and gives it back after the separation; [close] it after [processOpus] or [processPcm].
  *
@@ -19,7 +19,7 @@ class NativeSeparator(models: Models.Files) : AutoCloseable {
     /**
      * error: "" if it worked ("cancelled" after [cancel]). chordsJson: the chords as track.json keeps
      * them, null if they failed (chordsError says why: the song is still good). keyInput: the
-     * separated bass + other, mono at 22050 Hz, for the key when the chords say too little.
+     * separated bass + other + guitar + piano, mono at 22050 Hz, for the key when the chords say too little.
      */
     class Result(
         @JvmField val error: String,

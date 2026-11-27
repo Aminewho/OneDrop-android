@@ -13,7 +13,9 @@ constexpr int kNfft = 4096;
 constexpr int kHop = 1024;
 constexpr int kBins = 2048;    // the model drops the STFT's last (Nyquist) bin
 constexpr int kFrames = 336;   // ceil(kSegment / kHop): the frames the model sees
-constexpr int kSources = 4;    // drums, bass, other, vocals: the model's output order
+// htdemucs_6s (the user chose 6 stems, 2026-11-27): drums, bass, other, vocals, guitar, piano, the
+// model's output order. (The desktop's htdemucs had the first 4; its "other" held guitar and piano.)
+constexpr int kSources = 6;
 constexpr int kChannels = 2;
 
 // The spectrogram around the htdemucs core, as tools/demucs/reference.py's spec() and ispec()
