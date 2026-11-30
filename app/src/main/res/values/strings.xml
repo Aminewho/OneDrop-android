@@ -67,6 +67,9 @@
     <string name="listen">Listen</string>
     <string name="listening">Listening</string>
     <string name="listen_failed">Can\'t play this one. Check the connection and try again.</string>
+    <string name="listen_loading">Loading…</string>
+    <string name="listening_channel">Listening to YouTube</string>
+    <string name="back_10">Back 10 seconds</string>
     <string name="dismiss">OK</string>
 
     <string name="metronome">Metronome</string>

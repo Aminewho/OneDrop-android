@@ -32,17 +32,11 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,13 +52,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tn.onedropmusic.app.R
@@ -99,10 +90,6 @@ fun SearchScreen(inLibrary: (String) -> Boolean, onQueued: () -> Unit, modifier:
     val search = LastSearch
     var importError by remember { mutableStateOf(false) }
     val listen by Listen.state.collectAsStateWithLifecycle()
-
-    // Listening stops with the screen, or when the app goes to the background.
-    DisposableEffect(Unit) { onDispose { Listen.stop() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { Listen.stop() }
 
     fun runSearch() {
         if (search.query.isBlank() || search.searching) return
@@ -160,7 +147,6 @@ fun SearchScreen(inLibrary: (String) -> Boolean, onQueued: () -> Unit, modifier:
                             playing = listen.video?.id == video.id && listen.playing,
                             onListen = { Listen.toggle(context, video) },
                             onSeparate = {
-                                Listen.stop()
                                 Jobs.add(context, Jobs.Job(id = video.id, title = video.title, source = Jobs.Source.YouTube(video.id)))
                                 onQueued()
                             },
@@ -169,7 +155,6 @@ fun SearchScreen(inLibrary: (String) -> Boolean, onQueued: () -> Unit, modifier:
                 }
             }
         }
-        listen.video?.let { ListenBar(it, listen) }
     }
 }
 
@@ -265,69 +250,6 @@ private fun ResultRow(
                     Icon(AppIcons.Split, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.separate), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
-}
-
-/** What's being listened to: pause / play, where it is (drag to move), close. */
-@Composable
-private fun ListenBar(video: YouTube.Video, s: Listen.State) {
-    val colors = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    var position by remember { mutableIntStateOf(0) }
-    var duration by remember { mutableIntStateOf(0) }
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(video.id) {
-        while (true) {
-            if (!dragging) position = Listen.position()
-            duration = Listen.duration()
-            delay(250)
-        }
-    }
-    Surface(
-        shape = RoundedCornerShape(22.dp), color = colors.surfaceContainerHigh, shadowElevation = 6.dp,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Thumbnail(video.thumbnail, Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)), seed = video.title)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.listening), style = MaterialTheme.typography.labelSmall, color = colors.primary)
-                    Text(video.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                }
-                if (s.loading) {
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
-                } else if (s.error == null) {
-                    IconButton(onClick = { Listen.toggle(context, video) }) {
-                        Icon(if (s.playing) AppIcons.Pause else AppIcons.Play, contentDescription = stringResource(if (s.playing) R.string.pause else R.string.play))
-                    }
-                }
-                IconButton(onClick = Listen::stop) { Icon(AppIcons.Close, contentDescription = stringResource(R.string.close)) }
-            }
-            when {
-                s.error != null -> Text(
-                    stringResource(R.string.listen_failed), style = MaterialTheme.typography.bodySmall, color = colors.error,
-                    modifier = Modifier.padding(vertical = 6.dp),
-                )
-                !s.loading && duration > 0 -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 8.dp)) {
-                    val shown = if (dragging) dragValue else position.toFloat()
-                    Text(formatTime(shown / 1000.0), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                    Slider(
-                        value = shown.coerceIn(0f, duration.toFloat()),
-                        onValueChange = { dragging = true; dragValue = it },
-                        onValueChangeFinished = {
-                            Listen.seek(dragValue.toInt())
-                            position = dragValue.toInt()
-                            dragging = false
-                        },
-                        valueRange = 0f..duration.toFloat(),
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(28.dp),
-                    )
-                    Text(formatTime(duration / 1000.0), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
             }
         }

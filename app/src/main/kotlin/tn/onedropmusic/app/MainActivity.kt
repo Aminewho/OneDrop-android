@@ -58,6 +58,8 @@ import tn.onedropmusic.app.separate.Jobs
 import tn.onedropmusic.app.separate.SearchScreen
 import tn.onedropmusic.app.ui.AppIcons
 import tn.onedropmusic.app.ui.OneDropTheme
+import tn.onedropmusic.app.youtube.Listen
+import tn.onedropmusic.app.youtube.ListenBar
 
 class MainActivity : ComponentActivity() {
     /** A tab asked for from outside (the metronome's notification). */
@@ -114,6 +116,7 @@ private fun App(requestedTab: androidx.compose.runtime.MutableState<Int?>) {
         Playback.apply { init(context) }
     }
     val playing by player.state.collectAsStateWithLifecycle()
+    val listen by Listen.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -147,7 +150,12 @@ private fun App(requestedTab: androidx.compose.runtime.MutableState<Int?>) {
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 Column {
-                    if (playing.track != null) MiniPlayer(playing, onOpen = { playerOpen = true })
+                    // One bar: the song while it plays, else what's being listened to, else the song (paused).
+                    when {
+                        playing.playing -> MiniPlayer(playing, onOpen = { playerOpen = true })
+                        listen.video != null -> ListenBar(listen)
+                        playing.track != null -> MiniPlayer(playing, onOpen = { playerOpen = true })
+                    }
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                         val active = jobs.count { it.active }
                         Tab.entries.forEach { t ->

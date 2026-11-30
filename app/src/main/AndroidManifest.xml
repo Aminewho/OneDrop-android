@@ -39,6 +39,11 @@
             android:foregroundServiceType="mediaPlayback" />
 
         <service
+            android:name=".youtube.ListenService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
             android:name=".metronome.MetronomeService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

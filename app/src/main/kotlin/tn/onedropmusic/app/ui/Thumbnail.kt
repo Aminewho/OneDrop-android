@@ -73,6 +73,9 @@ fun saveThumbnail(videoId: String, file: File): Boolean = runCatching {
     part.renameTo(file)
 }.getOrDefault(false)
 
+/** The picture at [source] if it was shown already (a notification's artwork), else null. */
+fun cachedThumbnail(source: String): Bitmap? = cache.get(source)
+
 private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
     override fun sizeOf(key: String, value: Bitmap) = value.byteCount
 }
