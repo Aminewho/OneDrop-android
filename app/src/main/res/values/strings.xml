@@ -3,13 +3,136 @@
 <resources>
     <string name="app_name">OneDrop</string>
 
+    <string name="home">Home</string>
     <string name="library">Library</string>
+    <string name="your_library">Your Library</string>
     <string name="in_progress">Being added</string>
     <string name="one_song">1 song</string>
     <string name="n_songs">%1$d songs</string>
-    <string name="library_empty_title">Your library is empty</string>
-    <string name="library_empty">Find a song on YouTube or pick a file on your phone: OneDrop separates it into vocals, drums, bass, guitar, piano and the rest, and finds its chords, key and tempo.</string>
+    <string name="stems_empty_title">No stems yet</string>
+    <string name="stems_empty">Open a song\'s menu and choose Separate into stems, or import a file: OneDrop splits it into vocals, drums, bass, guitar, piano and the rest, and finds its chords, key and tempo.</string>
     <string name="find_a_song">Find a song</string>
+
+    <!-- Home -->
+    <string name="good_morning">Good morning</string>
+    <string name="good_afternoon">Good afternoon</string>
+    <string name="good_evening">Good evening</string>
+    <string name="made_for_you">Made for you</string>
+    <string name="your_top_artists">Your top artists</string>
+    <string name="artists_you_might_like">Artists you might like</string>
+    <string name="making_mixes">Making your mixes…</string>
+    <string name="cold_start_title">Tell OneDrop what you like</string>
+    <string name="cold_start_text">Pick a few artists: your mixes and Discover Weekly start from them, then follow what you play, like and skip.</string>
+    <string name="pick_artists">Pick artists</string>
+    <string name="pick_artists_title">Artists you like</string>
+    <string name="pick_artists_hint">Pick 3 or more</string>
+    <string name="search_artists">Search artists</string>
+    <string name="done">Done</string>
+    <string name="chart_egypt">Egypt</string>
+    <string name="chart_france">France</string>
+    <string name="chart_us">US</string>
+    <string name="chart_world">World</string>
+
+    <!-- Library -->
+    <string name="filter_playlists">Playlists</string>
+    <string name="filter_artists">Artists</string>
+    <string name="filter_albums">Albums</string>
+    <string name="filter_downloaded">Downloaded</string>
+    <string name="filter_stems">Stems</string>
+    <string name="filter_all">All</string>
+    <string name="filter_songs">Songs</string>
+    <string name="filter_videos">Videos</string>
+    <string name="liked_songs">Liked Songs</string>
+    <string name="liked_empty">Songs you like (♥) show up here.</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="downloaded_empty">Download songs, albums or playlists to play them without a connection.</string>
+    <string name="no_artists">Artists you follow show up here.</string>
+    <string name="no_albums">Albums and playlists you save show up here.</string>
+    <string name="new_playlist">New playlist</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="save">Save</string>
+    <string name="rename">Rename</string>
+    <string name="delete_playlist">Delete playlist</string>
+    <string name="delete_playlist_title">Delete this playlist?</string>
+    <string name="delete_playlist_text">“%1$s” will be deleted (its songs stay where they are).</string>
+    <string name="playlist_empty">Add songs from their menu (⋮ › Add to playlist).</string>
+    <string name="megabytes">%1$d MB</string>
+
+    <!-- Kinds -->
+    <string name="kind_song">Song</string>
+    <string name="kind_video">Video</string>
+    <string name="kind_artist">Artist</string>
+    <string name="kind_playlist">Playlist</string>
+
+    <!-- Pages -->
+    <string name="popular">Popular</string>
+    <string name="see_all">See all</string>
+    <string name="albums">Albums</string>
+    <string name="singles">Singles &amp; EPs</string>
+    <string name="fans_also_like">Fans also like</string>
+    <string name="about">About</string>
+    <string name="follow">Follow</string>
+    <string name="following">Following</string>
+    <string name="artist_radio">Artist radio</string>
+    <string name="monthly_listeners">%1$s monthly listeners</string>
+    <string name="you_might_also_like">You might also like</string>
+    <string name="save_to_library">Save to Your Library</string>
+    <string name="remove_from_library">Remove from Your Library</string>
+    <string name="save_as_playlist">Save as a playlist</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="load_failed">Couldn\'t load this. Check the connection.</string>
+    <string name="try_again">Try again</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="drag_to_move">Drag to move</string>
+
+    <!-- Song menu -->
+    <string name="like">Like</string>
+    <string name="unlike">Remove from Liked Songs</string>
+    <string name="add_to_liked">Add to Liked Songs</string>
+    <string name="remove_from_liked">Remove from Liked Songs</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="added_to">Added to %1$s</string>
+    <string name="remove_from_playlist">Remove from this playlist</string>
+    <string name="remove_from_queue">Remove from queue</string>
+    <string name="play_next">Play next</string>
+    <string name="add_to_queue">Add to queue</string>
+    <string name="added_to_queue">Added to queue</string>
+    <string name="download">Download</string>
+    <string name="remove_download">Remove download</string>
+    <string name="separate_stems">Separate into stems</string>
+    <string name="open_stems">Open its stems</string>
+    <string name="separating_toast">Separating it: find it in Library › Stems</string>
+    <string name="go_to_artist">Go to artist</string>
+    <string name="go_to_album">Go to album</string>
+    <string name="start_radio">Start radio</string>
+    <string name="not_interested">Not interested</string>
+    <string name="show_again">Propose it again</string>
+    <string name="remove">Remove</string>
+
+    <!-- Now playing -->
+    <string name="playing_from">Playing from</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="repeat">Repeat</string>
+    <string name="queue">Queue</string>
+    <string name="next_in_queue">Next in queue</string>
+    <string name="next_from">Next from: %1$s</string>
+    <string name="next_up">Next up</string>
+    <string name="separate_short">Separate</string>
+    <string name="open_stems_short">Stems</string>
+    <string name="separating_short">Separating…</string>
+    <string name="play_failed">Can\'t play this song. Check the connection.</string>
+
+    <!-- Downloads -->
+    <string name="downloads_channel">Downloading songs</string>
+    <string name="download_starting">Starting…</string>
+    <string name="downloading_n_of">Downloading %1$d of %2$d</string>
+    <string name="downloading_count">%1$d to download</string>
+
+    <!-- Search -->
+    <string name="recent_searches">Recent searches</string>
+    <string name="clear_recent_searches">Clear recent searches</string>
     <string name="more">More</string>
     <string name="delete_title">Delete this song?</string>
     <string name="delete_text">“%1$s” and its stems will be removed from your phone.</string>
@@ -55,21 +178,11 @@
     <string name="solo">Solo %1$s</string>
 
     <string name="search">Search</string>
-    <string name="search_hint">Search YouTube or paste a link</string>
-    <string name="search_tip">Search for a song, or paste a YouTube link. Tap a result\'s picture to listen to it before separating it.</string>
+    <string name="search_hint">What do you want to listen to?</string>
     <string name="clear">Clear</string>
     <string name="import_file">Import a file</string>
     <string name="import_failed">Couldn\'t read that file.</string>
-    <string name="search_failed">Search failed: %1$s</string>
     <string name="no_results">No results.</string>
-    <string name="separate">Separate</string>
-    <string name="in_library">In library</string>
-    <string name="listen">Listen</string>
-    <string name="listening">Listening</string>
-    <string name="listen_failed">Can\'t play this one. Check the connection and try again.</string>
-    <string name="listen_loading">Loading…</string>
-    <string name="listening_channel">Listening to YouTube</string>
-    <string name="back_10">Back 10 seconds</string>
     <string name="dismiss">OK</string>
 
     <string name="metronome">Metronome</string>

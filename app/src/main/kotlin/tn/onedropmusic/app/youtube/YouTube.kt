@@ -20,9 +20,13 @@ object YouTube {
 
     class Cancelled : RuntimeException("cancelled")
 
-    private fun module(context: Context): PyObject {
+    private fun module(context: Context): PyObject = python(context, "onedrop_yt")
+
+    /** A module of the app's embedded Python (src/main/python), Python started on the first call. */
+    @Synchronized
+    internal fun python(context: Context, module: String): PyObject {
         if (!Python.isStarted()) Python.start(AndroidPlatform(context.applicationContext))
-        return Python.getInstance().getModule("onedrop_yt")
+        return Python.getInstance().getModule(module)
     }
 
     /** A pasted link: that video; anything else: a search (10 results). */

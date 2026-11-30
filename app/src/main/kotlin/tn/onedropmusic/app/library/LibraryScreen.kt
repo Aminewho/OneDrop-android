@@ -51,13 +51,15 @@ import tn.onedropmusic.app.separate.Models
 import tn.onedropmusic.app.ui.AppIcons
 import tn.onedropmusic.app.ui.Artwork
 import tn.onedropmusic.app.ui.InfoChip
-import tn.onedropmusic.app.ui.ScreenTitle
 import tn.onedropmusic.app.ui.Thumbnail
 import tn.onedropmusic.app.ui.youTubeThumbnail
 
-/** The songs separated, the ones being added above them; open one, or delete it (its menu, or a long press). */
+/**
+ * Library › Stems: the songs separated, the ones being added above them; open one in the stem
+ * player, or delete it (its menu, or a long press).
+ */
 @Composable
-fun LibraryScreen(
+fun StemsList(
     tracks: List<Track>,
     jobs: List<Jobs.Job>,
     playingId: String?,
@@ -70,7 +72,6 @@ fun LibraryScreen(
 ) {
     var toDelete by remember { mutableStateOf<Track?>(null) }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item { ScreenTitle(stringResource(R.string.app_name), logo = true) }
         if (jobs.isNotEmpty()) {
             item { SectionLabel(stringResource(R.string.in_progress)) }
             items(jobs, key = { "job-" + it.id }) { job ->
@@ -163,7 +164,7 @@ private fun JobCard(job: Jobs.Job, onCancel: () -> Unit, onDismiss: () -> Unit) 
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Thumbnail(youTubeThumbnail(job.id), Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)), seed = job.title)
+            Thumbnail(job.thumbnail ?: youTubeThumbnail(job.id), Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)), seed = job.title)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(job.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
@@ -215,10 +216,10 @@ private fun EmptyLibrary(onSearch: () -> Unit) {
     ) {
         Image(painterResource(R.drawable.logo_drop), contentDescription = null, modifier = Modifier.size(width = 84.dp, height = 120.dp))
         Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.library_empty_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.stems_empty_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.library_empty), textAlign = TextAlign.Center,
+            stringResource(R.string.stems_empty), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(24.dp))

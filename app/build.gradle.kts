@@ -74,6 +74,14 @@ chaquopy {
         pip {
             // Same yt-dlp as the desktop helper (OneDrop/tools/version.json).
             install("yt-dlp==2026.10.26")
+            // YouTube Music's catalog without an account (python/onedrop_music.py), MIT; with
+            // requests and its dependencies, all pure Python. Checked on 2026-11-30 from Tunisia.
+            install("ytmusicapi==1.12.4")
+            install("requests==2.34.2")
+            install("urllib3==2.8.0")
+            install("idna==3.20")
+            install("certifi==2026.11.20")
+            install("charset-normalizer==3.5.3")
         }
     }
 }
@@ -81,6 +89,10 @@ chaquopy {
 dependencies {
     implementation(libs.onnxruntime.android)
     implementation(libs.oboe)
+    // The music player (YouTube Music's songs): queue, notification, lock screen, Bluetooth, focus.
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
+    implementation(libs.media3.database)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
@@ -92,6 +104,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
 
     testImplementation(libs.junit)
+    // Android's org.json is only stubs in JVM tests.
+    testImplementation(libs.json)
 }
 
 // The C++ (separation, chords) links the libonnxruntime.so the AAR puts in the APK; the AAR has no

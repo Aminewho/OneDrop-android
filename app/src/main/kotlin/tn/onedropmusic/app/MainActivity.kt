@@ -1,6 +1,7 @@
 package tn.onedropmusic.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -34,36 +35,47 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.onedropmusic.app.audio.PcmCache
 import tn.onedropmusic.app.library.Library
-import tn.onedropmusic.app.library.LibraryScreen
+import tn.onedropmusic.app.library.StemsList
 import tn.onedropmusic.app.metronome.Metronome
 import tn.onedropmusic.app.metronome.MetronomeScreen
+import tn.onedropmusic.app.music.player.Music
+import tn.onedropmusic.app.music.ui.AddToPlaylistSheet
+import tn.onedropmusic.app.music.ui.HomeScreen
+import tn.onedropmusic.app.music.ui.LibraryFilter
+import tn.onedropmusic.app.music.ui.LibraryScreen
+import tn.onedropmusic.app.music.ui.LocalNav
+import tn.onedropmusic.app.music.ui.MusicMiniPlayer
+import tn.onedropmusic.app.music.ui.Navigator
+import tn.onedropmusic.app.music.ui.NowPlaying
+import tn.onedropmusic.app.music.ui.Route
+import tn.onedropmusic.app.music.ui.RouteScreen
+import tn.onedropmusic.app.music.ui.SearchScreen
+import tn.onedropmusic.app.music.ui.SongMenu
+import tn.onedropmusic.app.music.ui.Tab
 import tn.onedropmusic.app.player.MiniPlayer
 import tn.onedropmusic.app.player.Playback
 import tn.onedropmusic.app.player.PlayerScreen
 import tn.onedropmusic.app.separate.Jobs
-import tn.onedropmusic.app.separate.SearchScreen
-import tn.onedropmusic.app.ui.AppIcons
 import tn.onedropmusic.app.ui.OneDropTheme
-import tn.onedropmusic.app.youtube.Listen
-import tn.onedropmusic.app.youtube.ListenBar
 
 class MainActivity : ComponentActivity() {
-    /** A tab asked for from outside (the metronome's notification). */
-    private val requestedTab = mutableStateOf<Int?>(null)
+    /** A place asked for from outside (a notification). */
+    private val requested = mutableStateOf<Int?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,8 +84,8 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        requestedTab.value = intent.tab()
-        setContent { OneDropTheme { App(requestedTab) } }
+        requested.value = intent.target()
+        setContent { OneDropTheme { App(requested) } }
         // Debug builds only: queue a YouTube song from the PC, to test without touching the phone:
         //   adb shell am start -n tn.onedropmusic.app/.MainActivity --es separate <videoId>
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
@@ -83,28 +95,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.tab()?.let { requestedTab.value = it }
+        intent.target()?.let { requested.value = it }
     }
 
-    private fun Intent.tab(): Int? = getIntExtra(EXTRA_TAB, -1).takeIf { it >= 0 }
+    private fun Intent.target(): Int? = getIntExtra(EXTRA_TAB, -1).takeIf { it >= 0 }
 
     companion object {
         const val EXTRA_TAB = "tab"
+        /** The separation's notification: Library › Stems. */
         const val TAB_LIBRARY = 0
         const val TAB_METRONOME = 2
-        const val TAB_PLAYER = 100  // the song's notification: the player, over the tab that was open
+        /** The stem player's notification: the stem player, over what was open. */
+        const val TAB_PLAYER = 100
+        /** The music's notification: Now Playing. */
+        const val TAB_NOW_PLAYING = 101
+        /** The downloads' notification: Library › Downloaded. */
+        const val TAB_DOWNLOADS = 102
     }
 }
 
-private enum class Tab(val label: Int, val icon: ImageVector) {
-    LIBRARY(R.string.library, AppIcons.Library),
-    SEARCH(R.string.search, AppIcons.Search),
-    METRONOME(R.string.metronome, AppIcons.Metronome),
-}
-
 @Composable
-private fun App(requestedTab: androidx.compose.runtime.MutableState<Int?>) {
+private fun App(requested: MutableState<Int?>) {
     val context = LocalContext.current
+    val nav = remember { Navigator() }
     val library = remember { Library(context) }
     val cache = remember { PcmCache(context) }
     val libraryChanged by Jobs.libraryChanged.collectAsStateWithLifecycle()
@@ -113,114 +126,158 @@ private fun App(requestedTab: androidx.compose.runtime.MutableState<Int?>) {
     val jobs by Jobs.jobs.collectAsStateWithLifecycle()
     val player = remember {
         Metronome.init(context)
+        Music.connect(context)
         Playback.apply { init(context) }
     }
-    val playing by player.state.collectAsStateWithLifecycle()
-    val listen by Listen.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
-    var playerOpen by rememberSaveable { mutableStateOf(false) }
+    val stems by player.state.collectAsStateWithLifecycle()
+    val music by Music.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(requestedTab.value) {
-        requestedTab.value?.let {
-            if (it == MainActivity.TAB_PLAYER) {
-                playerOpen = player.state.value.track != null
-            } else {
-                tab = Tab.entries.getOrElse(it) { Tab.LIBRARY }
-                playerOpen = false
+    LaunchedEffect(requested.value) {
+        when (requested.value) {
+            null -> return@LaunchedEffect
+            MainActivity.TAB_PLAYER -> nav.stemPlayer = player.state.value.track != null
+            MainActivity.TAB_NOW_PLAYING -> nav.nowPlaying = Music.state.value.song != null
+            MainActivity.TAB_METRONOME -> {
+                nav.tab = Tab.METRONOME
+                nav.nowPlaying = false
+                nav.stemPlayer = false
             }
-            requestedTab.value = null
+            MainActivity.TAB_DOWNLOADS -> {
+                nav.tab = Tab.LIBRARY
+                nav.open(Route.Downloaded)
+            }
+            else -> {
+                nav.tab = Tab.LIBRARY
+                nav.libraryFilter = LibraryFilter.STEMS
+                nav.nowPlaying = false
+                nav.stemPlayer = false
+            }
         }
+        requested.value = null
     }
 
-    // The separation's progress is shown in a notification, the metronome has one: asked once a
-    // launch at most, when Search or the metronome is first opened.
+    // The music, the separation and the downloads show notifications: asked once (Android 13+).
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    var askedNotifications by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(tab) {
-        if (tab != Tab.LIBRARY && !askedNotifications && Build.VERSION.SDK_INT >= 33 &&
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked_notifications", false) &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            askedNotifications = true
+            prefs.edit().putBoolean("asked_notifications", true).apply()
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                Column {
-                    // One bar: the song while it plays, else what's being listened to, else the song (paused).
-                    when {
-                        playing.playing -> MiniPlayer(playing, onOpen = { playerOpen = true })
-                        listen.video != null -> ListenBar(listen)
-                        playing.track != null -> MiniPlayer(playing, onOpen = { playerOpen = true })
+    fun isSeparated(id: String) = tracks.any { it.id == id }
+    fun openStems(id: String) {
+        val track = tracks.firstOrNull { it.id == id } ?: return
+        Music.pause()
+        if (player.state.value.track?.id != id) player.open(track)
+        nav.nowPlaying = false
+        nav.stemPlayer = true
+    }
+
+    CompositionLocalProvider(LocalNav provides nav) {
+        val pages = rememberSaveableStateHolder()
+        Box(Modifier.fillMaxSize()) {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                bottomBar = {
+                    Column {
+                        // One bar: the stems while they play, else the music, else the stems (paused).
+                        when {
+                            stems.playing -> MiniPlayer(stems, onOpen = { nav.stemPlayer = true })
+                            music.song != null -> MusicMiniPlayer(music)
+                            stems.track != null -> MiniPlayer(stems, onOpen = { nav.stemPlayer = true })
+                        }
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            val active = jobs.count { it.active }
+                            Tab.entries.forEach { t ->
+                                NavigationBarItem(
+                                    selected = nav.tab == t,
+                                    onClick = { nav.select(t) },
+                                    icon = {
+                                        if (t == Tab.LIBRARY && active > 0) {
+                                            BadgedBox(badge = { Badge { Text(active.toString()) } }) { Icon(t.icon, contentDescription = null) }
+                                        } else {
+                                            Icon(t.icon, contentDescription = null)
+                                        }
+                                    },
+                                    label = { Text(stringResource(t.label)) },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                                    ),
+                                )
+                            }
+                        }
                     }
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        val active = jobs.count { it.active }
-                        Tab.entries.forEach { t ->
-                            NavigationBarItem(
-                                selected = tab == t,
-                                onClick = { tab = t },
-                                icon = {
-                                    if (t == Tab.LIBRARY && active > 0) {
-                                        BadgedBox(badge = { Badge { Text(active.toString()) } }) { Icon(t.icon, contentDescription = null) }
-                                    } else {
-                                        Icon(t.icon, contentDescription = null)
-                                    }
-                                },
-                                label = { Text(stringResource(t.label)) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                                ),
-                            )
+                },
+            ) { padding ->
+                val modifier = Modifier.padding(bottom = padding.calculateBottomPadding())
+                val stack = nav.stack(nav.tab)
+                val top = stack.lastOrNull()
+                // Each page keeps its scroll and state while pages are opened over it.
+                pages.SaveableStateProvider("${nav.tab}/${stack.size}/${top?.hashCode() ?: 0}") {
+                    if (top != null) {
+                        RouteScreen(top, modifier)
+                    } else {
+                        when (nav.tab) {
+                            Tab.HOME -> HomeScreen(modifier)
+                            Tab.SEARCH -> SearchScreen(onImported = {
+                                nav.tab = Tab.LIBRARY
+                                nav.libraryFilter = LibraryFilter.STEMS
+                            }, modifier = modifier)
+                            Tab.LIBRARY -> LibraryScreen(stems = { m ->
+                                StemsList(
+                                    tracks = tracks,
+                                    jobs = jobs,
+                                    playingId = stems.track?.id,
+                                    onOpen = { track ->
+                                        Music.pause()
+                                        player.open(track)
+                                        nav.stemPlayer = true
+                                    },
+                                    onDelete = { track ->
+                                        if (player.state.value.track?.id == track.id) {  // it may be playing
+                                            player.close()
+                                            nav.stemPlayer = false
+                                        }
+                                        library.delete(track)
+                                        cache.remove(track.id)
+                                        tracks = library.tracks()
+                                    },
+                                    onSearch = { nav.select(Tab.SEARCH) },
+                                    onCancelJob = { Jobs.cancel(context, it) },
+                                    onDismissJob = { Jobs.dismiss(it) },
+                                    modifier = m,
+                                )
+                            }, modifier = modifier)
+                            Tab.METRONOME -> MetronomeScreen(songBpm = stems.bpm.takeIf { stems.track != null }, modifier = modifier)
                         }
                     }
                 }
-            },
-        ) { padding ->
-            val modifier = Modifier.padding(bottom = padding.calculateBottomPadding())
-            when (tab) {
-                Tab.LIBRARY -> LibraryScreen(
-                    tracks = tracks,
-                    jobs = jobs,
-                    playingId = playing.track?.id,
-                    onOpen = { track ->
-                        player.open(track)
-                        playerOpen = true
-                    },
-                    onDelete = { track ->
-                        if (player.state.value.track?.id == track.id) {  // it may be playing
-                            player.close()
-                            playerOpen = false
-                        }
-                        library.delete(track)
-                        cache.remove(track.id)
-                        tracks = library.tracks()
-                    },
-                    onSearch = { tab = Tab.SEARCH },
-                    onCancelJob = { Jobs.cancel(context, it) },
-                    onDismissJob = { Jobs.dismiss(it) },
-                    modifier = modifier,
-                )
-                Tab.SEARCH -> SearchScreen(
-                    inLibrary = { id -> tracks.any { it.id == id } },
-                    onQueued = { tab = Tab.LIBRARY },
-                    modifier = modifier,
-                )
-                Tab.METRONOME -> MetronomeScreen(songBpm = playing.bpm.takeIf { playing.track != null }, modifier = modifier)
             }
+            AnimatedVisibility(
+                visible = nav.nowPlaying && music.song != null,
+                enter = slideInVertically(tween(280)) { it } + fadeIn(tween(220)),
+                exit = slideOutVertically(tween(240)) { it } + fadeOut(tween(200)),
+            ) {
+                NowPlaying(isSeparated = ::isSeparated, onOpenStems = ::openStems)
+            }
+            AnimatedVisibility(
+                visible = nav.stemPlayer && stems.track != null,
+                enter = slideInVertically(tween(280)) { it / 3 } + fadeIn(tween(220)),
+                exit = slideOutVertically(tween(240)) { it / 3 } + fadeOut(tween(200)),
+            ) {
+                PlayerScreen(player, onClose = { nav.stemPlayer = false })
+            }
+            nav.menu?.let { SongMenu(it, isSeparated = ::isSeparated, onOpenStems = ::openStems) }
+            nav.addToPlaylist?.let { AddToPlaylistSheet(it) }
         }
-        AnimatedVisibility(
-            visible = playerOpen && playing.track != null,
-            enter = slideInVertically(tween(280)) { it / 3 } + fadeIn(tween(220)),
-            exit = slideOutVertically(tween(240)) { it / 3 } + fadeOut(tween(200)),
-        ) {
-            PlayerScreen(player, onClose = { playerOpen = false })
-        }
+        val canGoBack = nav.menu != null || nav.addToPlaylist != null || nav.nowPlaying || nav.stemPlayer ||
+            nav.stack(nav.tab).isNotEmpty() || nav.tab != Tab.HOME
+        BackHandler(enabled = canGoBack) { nav.back() }
     }
-    BackHandler(enabled = playerOpen) { playerOpen = false }
-    BackHandler(enabled = !playerOpen && tab != Tab.LIBRARY) { tab = Tab.LIBRARY }
 }

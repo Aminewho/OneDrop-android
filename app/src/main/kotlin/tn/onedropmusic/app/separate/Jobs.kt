@@ -16,14 +16,19 @@ object Jobs {
 
     sealed class Source {
         data class YouTube(val videoId: String) : Source()
-        /** An imported file, already copied into the app's cache. */
-        data class LocalFile(val path: String) : Source()
+        /**
+         * A file on the phone: an imported copy in the app's cache (deleted once separated), or a
+         * downloaded song ([keep]: left where it is).
+         */
+        data class LocalFile(val path: String, val keep: Boolean = false) : Source()
     }
 
     data class Job(
         val id: String,  // the track's id: the YouTube video's, or "import-<uuid>"
         val title: String,
         val source: Source,
+        /** The song's cover (YouTube Music's square one), saved with the stems; else YouTube's thumbnail. */
+        val thumbnail: String? = null,
         val stage: Stage = Stage.QUEUED,
         val progress: Float = 0f,  // of the current stage, 0..1
         val message: String? = null,

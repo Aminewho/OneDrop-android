@@ -20,6 +20,7 @@ import tn.onedropmusic.app.library.Track
 import tn.onedropmusic.app.music.ChordKey
 import tn.onedropmusic.app.music.KeyDetector
 import tn.onedropmusic.app.ui.saveThumbnail
+import tn.onedropmusic.app.ui.youTubeThumbnail
 import tn.onedropmusic.app.youtube.YouTube
 import java.io.File
 import java.util.concurrent.Executors
@@ -123,7 +124,9 @@ class SeparationService : Service() {
                         onProgress = { p -> stage(job.id, Jobs.Stage.DOWNLOADING, (p / 100).toFloat(), title) },
                         cancelled = { cancelled },
                     )
-                    title = download.title.ifBlank { title }
+                    // YouTube's title when the job had none (a debug job: its id); the catalog's
+                    // "Artist - Title" is better than the video's "Title".
+                    if (title.isBlank() || title == job.id) title = download.title.ifBlank { title }
                     download.file
                 }
                 is Jobs.Source.LocalFile -> File(s.path)
@@ -168,7 +171,7 @@ class SeparationService : Service() {
                 chordsJson = result.chordsJson ?: "[]",
             )
             // The library shows it, offline too; without it, a placeholder.
-            if (job.source is Jobs.Source.YouTube) saveThumbnail(job.source.videoId, File(outDir, Track.THUMBNAIL))
+            saveThumbnail(job.id, File(outDir, Track.THUMBNAIL), job.thumbnail ?: youTubeThumbnail(job.id))
             val finalDir = File(library.root, job.id)
             finalDir.deleteRecursively()
             if (!outDir.renameTo(finalDir)) error("can't move ${outDir.name} into the library")
@@ -185,7 +188,7 @@ class SeparationService : Service() {
             currentId = null
             workDir.deleteRecursively()
             outDir.deleteRecursively()  // still there only if the job didn't finish
-            (job.source as? Jobs.Source.LocalFile)?.let { File(it.path).delete() }  // the imported copy
+            (job.source as? Jobs.Source.LocalFile)?.takeIf { !it.keep }?.let { File(it.path).delete() }  // the imported copy
         }
     }
 
