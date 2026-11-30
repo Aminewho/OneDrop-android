@@ -19,6 +19,7 @@ import tn.onedropmusic.app.audio.NativePlayer
 import tn.onedropmusic.app.audio.PcmCache
 import tn.onedropmusic.app.library.Track
 import tn.onedropmusic.app.music.Transpose
+import tn.onedropmusic.app.youtube.Listen
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -133,6 +134,7 @@ object Playback {
     fun play() {
         val p = player ?: return
         if (_state.value.playing) return
+        Listen.pause()  // a YouTube result being listened to
         p.play()
         _state.update { it.copy(playing = true) }
         // Keeps the music going outside the app; the service follows [state] from there.

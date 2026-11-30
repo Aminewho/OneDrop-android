@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop logo's dark square (OneDropMusic/client/src/assets/logos/OneDrop.png): navy at the top to near black. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#FF1C2232" android:centerColor="#FF0D1622" android:endColor="#FF0D0D0D" />
+</shape>

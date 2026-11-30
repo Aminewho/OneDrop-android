@@ -63,6 +63,8 @@ add_library(onedrop_core SHARED
     audio/stem_file.cpp
     audio/player.cpp
     jni/player_jni.cpp
+    audio/metronome.cpp
+    jni/metronome_jni.cpp
     # The separation (tools/separate/README.md) and the chords (tools/chords/README.md)
     separate/spectrogram.cpp
     separate/separator.cpp

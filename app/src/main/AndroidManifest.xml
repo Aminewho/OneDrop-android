@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Added by ONNX Runtime's package for its telemetry only. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <!-- The separation runs as a foreground service (minutes per song), with its notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
@@ -13,10 +16,12 @@
 
     <application
         android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.OneDrop">
 
         <activity
             android:name=".MainActivity"
@@ -33,6 +38,11 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <service
+            android:name=".metronome.MetronomeService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- mediaProcessing from Android 15; dataSync before (the type didn't exist). -->
         <service
             android:name=".separate.SeparationService"
@@ -45,5 +55,13 @@
             android:name=".bench.BenchActivity"
             android:exported="true"
             android:screenOrientation="portrait" />
+
+        <!-- ONNX Runtime's Android package (1.31) starts its telemetry with every launch: it
+             loads its 34 MB library and readies an HTTP client with the phone's details. The app
+             sends nothing about its users, and loads the library only to separate. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
     </application>
 </manifest>

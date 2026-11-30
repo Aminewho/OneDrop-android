@@ -74,6 +74,21 @@ def lookup(text, max_results=10, verify=True):
     return json.dumps([_result(info)])
 
 
+def stream(video_id, verify=True):
+    """Where to listen to the video's audio without downloading it first: the same format download()
+    takes, its address (valid a few hours) and the HTTP headers to send with it."""
+    opts = _options(verify, format="bestaudio/best", skip_download=True)
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
+    return json.dumps({
+        "url": info.get("url"),
+        "headers": info.get("http_headers") or {},
+        "ext": info.get("ext"),
+        "duration": info.get("duration"),
+        "title": info.get("title"),
+    })
+
+
 def download(video_id, out_dir, progress=None, verify=True):
     """Downloads the best audio into out_dir/<id>.<ext>; progress(percent) if given."""
 

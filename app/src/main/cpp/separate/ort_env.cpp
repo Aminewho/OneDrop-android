@@ -40,7 +40,11 @@ std::unique_ptr<Ort::Env> makeOrtEnv(int threads, std::string* error) {
         Ort::ThreadingOptions pool;
         pool.SetGlobalIntraOpNumThreads(threads > 0 ? threads : fastCores());
         pool.SetGlobalInterOpNumThreads(1);  // sequential execution: the inter-op pool is never used
-        return std::make_unique<Ort::Env>(pool, ORT_LOGGING_LEVEL_WARNING, "onedrop");
+        auto env = std::make_unique<Ort::Env>(pool, ORT_LOGGING_LEVEL_WARNING, "onedrop");
+        // No usage reports to Microsoft: the app sends nothing about its users (its Android
+        // package's telemetry starter is also removed, AndroidManifest.xml).
+        env->DisableTelemetryEvents();
+        return env;
     } catch (const std::exception& e) {
         if (error) *error = std::string("can't start ONNX Runtime: ") + e.what();
         return nullptr;

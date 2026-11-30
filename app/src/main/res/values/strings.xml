@@ -1,30 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- English. French and Spanish come from the desktop's i18n/translations.ts (Phase 5). -->
+<!-- English only (the user's choice, 2026-11-30). The metronome's words are the desktop's (i18n/translations.ts). -->
 <resources>
     <string name="app_name">OneDrop</string>
 
     <string name="library">Library</string>
-    <string name="library_empty">No songs yet. Separate a song from YouTube or a file on your phone.</string>
+    <string name="in_progress">Being added</string>
+    <string name="one_song">1 song</string>
+    <string name="n_songs">%1$d songs</string>
+    <string name="library_empty_title">Your library is empty</string>
+    <string name="library_empty">Find a song on YouTube or pick a file on your phone: OneDrop separates it into vocals, drums, bass, guitar, piano and the rest, and finds its chords, key and tempo.</string>
+    <string name="find_a_song">Find a song</string>
+    <string name="more">More</string>
     <string name="delete_title">Delete this song?</string>
     <string name="delete_text">“%1$s” and its stems will be removed from your phone.</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
 
     <string name="back">Back</string>
+    <string name="now_playing">Now playing</string>
+    <string name="open_player">Open the player</string>
     <string name="player_preparing">Preparing the stems…</string>
     <string name="player_error">Can\'t play this song: %1$s</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
-    <string name="back_5">−5 s</string>
-    <string name="forward_5">+5 s</string>
+    <string name="back_5">Back 5 seconds</string>
+    <string name="forward_5">Forward 5 seconds</string>
     <string name="loop">A-B loop</string>
     <string name="loop_set_a">Set A</string>
     <string name="loop_set_b">Set B</string>
     <string name="tempo">Tempo</string>
     <string name="key">Key</string>
+    <string name="semitones">semitones</string>
+    <string name="slower">Slower</string>
+    <string name="faster">Faster</string>
+    <string name="key_down">Down a semitone</string>
+    <string name="key_up">Up a semitone</string>
     <string name="reset">Reset</string>
     <string name="unknown">—</string>
+    <string name="bpm">BPM</string>
     <string name="bpm_value">%1$s BPM</string>
+    <string name="bpm_percent">BPM · %1$d %%</string>
+    <string name="mixer">Stems</string>
 
     <string name="stem_vocals">Vocals</string>
     <string name="stem_drums">Drums</string>
@@ -34,17 +51,44 @@
     <string name="stem_piano">Piano</string>
     <string name="mute_short">M</string>
     <string name="solo_short">S</string>
+    <string name="mute">Mute %1$s</string>
+    <string name="solo">Solo %1$s</string>
 
-    <string name="add_song">Add a song</string>
-    <string name="search_hint">Search YouTube or paste a link</string>
     <string name="search">Search</string>
-    <string name="import_file">Import a file from the phone</string>
+    <string name="search_hint">Search YouTube or paste a link</string>
+    <string name="search_tip">Search for a song, or paste a YouTube link. Tap a result\'s picture to listen to it before separating it.</string>
+    <string name="clear">Clear</string>
+    <string name="import_file">Import a file</string>
     <string name="import_failed">Couldn\'t read that file.</string>
     <string name="search_failed">Search failed: %1$s</string>
     <string name="no_results">No results.</string>
     <string name="separate">Separate</string>
     <string name="in_library">In library</string>
+    <string name="listen">Listen</string>
+    <string name="listening">Listening</string>
+    <string name="listen_failed">Can\'t play this one. Check the connection and try again.</string>
     <string name="dismiss">OK</string>
+
+    <string name="metronome">Metronome</string>
+    <string name="metronome_start">Start metronome</string>
+    <string name="metronome_stop">Stop metronome</string>
+    <string name="metronome_failed">Can\'t open the audio output.</string>
+    <string name="metronome_notification">%1$d BPM · %2$d beats per measure</string>
+    <string name="metronome_pattern_hint">Tap a beat: normal, accent, silent</string>
+    <string name="beat_normal">Beat %1$d: normal</string>
+    <string name="beat_accent">Beat %1$d: accent</string>
+    <string name="beat_silent">Beat %1$d: silent</string>
+    <string name="tap_tempo">Tap tempo</string>
+    <string name="song_bpm">Song BPM</string>
+    <string name="song_bpm_value">Song · %1$s</string>
+    <string name="beats_per_measure">Beats per measure</string>
+    <string name="clicks_per_beat">Clicks per beat</string>
+    <string name="click_sound">Click sound</string>
+    <string name="sound_classic">Classic</string>
+    <string name="sound_wood">Wood</string>
+    <string name="sound_beep">Beep</string>
+    <string name="click_volume">Click volume</string>
+    <string name="stop">Stop</string>
 
     <string name="separation_channel">Separating songs</string>
     <string name="playback_channel">Playing</string>

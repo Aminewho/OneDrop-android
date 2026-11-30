@@ -23,8 +23,12 @@ data class Track(
 ) {
     fun stemFile(stem: String) = File(dir, "$stem.opus")
 
+    /** YouTube's thumbnail, saved with the song (none for an imported file). */
+    val thumbnailFile: File get() = File(dir, THUMBNAIL)
+
     companion object {
         const val FILE = "track.json"
+        const val THUMBNAIL = "thumbnail.jpg"
         /** The stems' order on the player's screen: the desktop's, with the 6-stem model's guitar and piano before "other". */
         val STEMS = listOf("vocals", "drums", "bass", "guitar", "piano", "other")
 

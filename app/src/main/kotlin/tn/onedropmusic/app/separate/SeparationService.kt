@@ -19,6 +19,7 @@ import tn.onedropmusic.app.library.Library
 import tn.onedropmusic.app.library.Track
 import tn.onedropmusic.app.music.ChordKey
 import tn.onedropmusic.app.music.KeyDetector
+import tn.onedropmusic.app.ui.saveThumbnail
 import tn.onedropmusic.app.youtube.YouTube
 import java.io.File
 import java.util.concurrent.Executors
@@ -166,6 +167,8 @@ class SeparationService : Service() {
                 key = key,
                 chordsJson = result.chordsJson ?: "[]",
             )
+            // The library shows it, offline too; without it, a placeholder.
+            if (job.source is Jobs.Source.YouTube) saveThumbnail(job.source.videoId, File(outDir, Track.THUMBNAIL))
             val finalDir = File(library.root, job.id)
             finalDir.deleteRecursively()
             if (!outDir.renameTo(finalDir)) error("can't move ${outDir.name} into the library")
@@ -214,8 +217,8 @@ class SeparationService : Service() {
 
     private fun notification(title: String, text: String?, progress: Float?, jobId: String? = null): Notification {
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
+            this, 11, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_LIBRARY),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)

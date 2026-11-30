@@ -40,6 +40,16 @@ object YouTube {
         }
     }
 
+    class Stream(val url: String, val headers: Map<String, String>)
+
+    /** Where to listen to [videoId]'s audio (the format a download takes), with the headers to send. */
+    fun stream(context: Context, videoId: String): Stream {
+        val info = JSONObject(module(context).callAttr("stream", videoId).toString())
+        val url = info.optString("url").takeIf { it.startsWith("https://") } ?: error("no audio for $videoId")
+        val headers = info.optJSONObject("headers")?.let { h -> h.keys().asSequence().associateWith { h.getString(it) } } ?: emptyMap()
+        return Stream(url, headers)
+    }
+
     class Download(val file: File, val title: String, val durationSeconds: Double)
 
     /** The best audio of [videoId] into [dir]; [onProgress] gets percents; [cancelled] stops it (throws [Cancelled]). */
