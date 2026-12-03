@@ -13,6 +13,7 @@ web server around them, and with three differences:
 import json
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import yt_dlp
 
@@ -74,9 +75,27 @@ def lookup(text, max_results=10, verify=True):
     return json.dumps([_result(info)])
 
 
+_pool = ThreadPoolExecutor(max_workers=2)
+
+
+def _loudness_later(video_id):
+    """YouTube Music's loudness of the song (onedrop_music.loudness), asked while yt-dlp works."""
+    import onedrop_music
+
+    return _pool.submit(onedrop_music.loudness, video_id)
+
+
+def _loudness_now(future):
+    try:
+        return future.result(timeout=10)
+    except Exception:  # unknown: the player leaves the volume as it is
+        return None
+
+
 def stream(video_id, verify=True):
     """Where to listen to the video's audio without downloading it first: the same format download()
-    takes, its address (valid a few hours) and the HTTP headers to send with it."""
+    takes, its address (valid a few hours), the HTTP headers to send with it, and its loudness."""
+    loud = _loudness_later(video_id)
     opts = _options(verify, format="bestaudio/best", skip_download=True)
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
@@ -86,6 +105,8 @@ def stream(video_id, verify=True):
         "ext": info.get("ext"),
         "duration": info.get("duration"),
         "title": info.get("title"),
+        "abr": info.get("abr"),
+        "loudness": _loudness_now(loud),
     })
 
 
@@ -99,6 +120,7 @@ def download(video_id, out_dir, progress=None, verify=True):
         if total:
             progress.invoke(min(100.0, 100.0 * d.get("downloaded_bytes", 0) / total))
 
+    loud = _loudness_later(video_id)
     opts = _options(
         verify,
         format="bestaudio/best",
@@ -122,4 +144,5 @@ def download(video_id, out_dir, progress=None, verify=True):
         "abr": info.get("abr"),
         "duration": info.get("duration"),
         "title": info.get("title"),
+        "loudness": _loudness_now(loud),
     })

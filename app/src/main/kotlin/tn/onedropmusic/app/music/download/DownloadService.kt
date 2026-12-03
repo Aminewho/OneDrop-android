@@ -12,6 +12,7 @@ import android.util.Log
 import tn.onedropmusic.app.MainActivity
 import tn.onedropmusic.app.R
 import tn.onedropmusic.app.music.MusicDb
+import tn.onedropmusic.app.music.player.Loudness
 import tn.onedropmusic.app.music.player.coverFile
 import tn.onedropmusic.app.music.sized
 import tn.onedropmusic.app.ui.saveThumbnail
@@ -63,6 +64,7 @@ class DownloadService : Service() {
                         cancelled = { Downloads.cancelled(song.id) },
                     )
                     saveThumbnail(song.id, coverFile(download.file), sized(song.thumbnail, 544))
+                    Loudness.put(this, song.id, download.loudnessDb)
                     MusicDb.addDownload(song, download.file.absolutePath, download.file.length())
                     Downloads.finished(song.id, ok = true)
                 } catch (e: YouTube.Cancelled) {

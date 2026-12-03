@@ -91,6 +91,7 @@ internal object Streams {
         val stream = YouTube.stream(context, id)
         val expire = Uri.parse(stream.url).getQueryParameter("expire")?.toLongOrNull()?.times(1000) ?: (now + 5 * 3_600_000L)
         entries[id] = Entry(stream, expire)
+        Loudness.put(context, id, stream.loudnessDb)
         return stream
     }
 

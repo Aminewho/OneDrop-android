@@ -90,3 +90,10 @@ target_include_directories(onedrop_core PRIVATE
 target_compile_options(onedrop_core PRIVATE ${ONEDROP_OPT} -Wall)
 
 target_link_libraries(onedrop_core PRIVATE opusfile samplerate onnxruntime oboe::oboe log android)
+
+# ---- Media3's libopus decoder for the music player (java/androidx/media3/decoder/opus/README.md):
+# float output, where Android's own decoder gives 16-bit. Its own small library, not onedrop_core:
+# that one loads ONNX Runtime (34 MB), which the music player doesn't need. ----
+add_library(opusV2JNI SHARED media3_opus/opus_jni.cc)
+target_compile_options(opusV2JNI PRIVATE ${ONEDROP_OPT})
+target_link_libraries(opusV2JNI PRIVATE opus log)

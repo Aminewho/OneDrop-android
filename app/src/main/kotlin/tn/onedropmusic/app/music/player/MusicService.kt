@@ -4,6 +4,7 @@ package tn.onedropmusic.app.music.player
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.audiofx.AudioEffect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,8 +15,15 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.datasource.HttpDataSource
+import androidx.media3.decoder.opus.LibopusAudioRenderer
+import androidx.media3.decoder.opus.OpusLibrary
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -56,7 +64,26 @@ class MusicService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        player = ExoPlayer.Builder(this)
+        // Decoded to 32-bit float: loud masters go past full scale once decoded (+1.2 to +1.6 dB
+        // measured, thousands of samples a song); in 16-bit they were clipped, in float the volume
+        // (Loudness) brings them back under it. Android's Opus decoder gives 16-bit only (checked
+        // on the Galaxy A56), so Opus (YouTube's best audio) goes through libopus, before it.
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioRenderers(
+                context: android.content.Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: android.os.Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                if (OpusLibrary.isAvailable()) out.add(LibopusAudioRenderer(eventHandler, eventListener, audioSink))
+                super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback, audioSink, eventHandler, eventListener, out)
+            }
+        }.setEnableAudioFloatOutput(true)
+        player = ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(SongDataSourceFactory(this)))
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
@@ -66,6 +93,19 @@ class MusicService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         player.addListener(listener)
+        player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime, decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+                Log.i(TAG, "audio decoder: $decoderName")
+            }
+
+            override fun onAudioTrackInitialized(eventTime: AnalyticsListener.EventTime, audioTrackConfig: AudioSink.AudioTrackConfig) {
+                // 4 = float, 2 = 16-bit: whether the phone's decoder gave float.
+                Log.i(TAG, "audio out: encoding ${audioTrackConfig.encoding}, ${audioTrackConfig.sampleRate} Hz, offload ${audioTrackConfig.offload}")
+            }
+        })
+        // The phone's equalizer (Samsung's, or an equalizer app) can work on the music, as on Spotify's.
+        audioSessionId = player.audioSessionId
+        sendBroadcast(effectSession(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION))
         setMediaNotificationProvider(DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_notification) })
         session = MediaSession.Builder(this, player)
             .setId("OneDropMusic")
@@ -91,7 +131,20 @@ class MusicService : MediaSessionService() {
         if (!player.playWhenReady || player.mediaItemCount == 0) stopSelf()
     }
 
+    private fun effectSession(action: String) = Intent(action)
+        .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, player.audioSessionId)
+        .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
+        .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+
+    /** The song's loudness (Loudness): the player's volume, set when a song starts or gets ready. */
+    private fun applyLoudness() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        player.volume = Loudness.gain(this, id)
+    }
+
     override fun onDestroy() {
+        sendBroadcast(effectSession(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION))
+        audioSessionId = C.AUDIO_SESSION_ID_UNSET
         finishListen(auto = true)
         save()
         scope.cancel()
@@ -182,7 +235,8 @@ class MusicService : MediaSessionService() {
 
     // ---- events ---------------------------------------------------------------------------------
 
-    private var retried: String? = null
+    /** Tries left for the current song after an error: back to 0 once it plays, or for the next song. */
+    private var retries = 0
     private var autoplayFor: String? = null
 
     private val listener = object : Player.Listener {
@@ -196,7 +250,8 @@ class MusicService : MediaSessionService() {
             current = mediaItem?.song()
             currentDurationMs = 0L
             if (player.isPlaying) startListen()
-            retried = null
+            retries = 0
+            applyLoudness()
             updateLikeButton()
             autoplay()
             prefetchNext()
@@ -204,7 +259,11 @@ class MusicService : MediaSessionService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_READY) currentDurationMs = player.duration.coerceAtLeast(0)
+            if (playbackState == Player.STATE_READY) {
+                currentDurationMs = player.duration.coerceAtLeast(0)
+                applyLoudness()  // its address (and loudness) was just asked for
+                retries = 0
+            }
         }
 
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
@@ -218,20 +277,22 @@ class MusicService : MediaSessionService() {
         override fun onPlayerError(error: PlaybackException) {
             val id = player.currentMediaItem?.mediaId ?: return
             Log.w(TAG, "$id: ${error.errorCodeName}", error)
-            val http = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
-            if (http != null && http.responseCode in listOf(403, 410) && retried != id) {
-                // YouTube's address expired (or was for another network): ask yt-dlp again, once.
-                retried = id
-                Streams.forget(id)
-                player.prepare()
+            val message = generateSequence<Throwable>(error) { it.cause }.mapNotNull { it.message }.joinToString(" ")
+            if (UNPLAYABLE.any { message.contains(it, ignoreCase = true) }) {
+                // That video is gone or blocked here: on to the next song, as Spotify does.
+                if (player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                    player.play()
+                }
                 return
             }
-            val message = generateSequence<Throwable>(error) { it.cause }.mapNotNull { it.message }.joinToString(" ")
-            if (UNPLAYABLE.any { message.contains(it, ignoreCase = true) } && player.hasNextMediaItem()) {
-                // That video is gone or blocked here: on to the next song, as Spotify does.
-                player.seekToNextMediaItem()
-                player.prepare()
-                player.play()
+            if (retries < MAX_RETRIES) {
+                // YouTube refused the address (expired, another network: 403; busy: 503…) or the
+                // connection dropped: a new address from yt-dlp, and the song goes on where it was.
+                retries++
+                Streams.forget(id)
+                handler.postDelayed({ if (player.playerError != null && player.currentMediaItem?.mediaId == id) player.prepare() }, 1_000L * retries)
             }
         }
     }
@@ -310,12 +371,18 @@ class MusicService : MediaSessionService() {
     }
 
     companion object {
+        /** The music's audio session (the equalizer opens on it), while the service runs. */
+        @Volatile
+        var audioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
+            private set
+
         private const val TAG = "OneDropMusic"
         const val COMMAND_LIKE = "tn.onedropmusic.LIKE"
         private const val KEY_QUEUE = "queue"
         /** Left before this: a skip (it counts against the song in the recommendations). */
         const val SKIP_MS = 30_000L
         private const val AUTOPLAY_SONGS = 25
+        private const val MAX_RETRIES = 2
         /** yt-dlp's words for a video that can't be played (rather than no connection). */
         private val UNPLAYABLE = listOf("Video unavailable", "private video", "not available", "removed", "blocked", "confirm your age")
     }

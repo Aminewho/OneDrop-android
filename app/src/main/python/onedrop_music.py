@@ -377,6 +377,17 @@ def mood_playlists(params, limit=60):
     return _dumps(_items(_yt().get_mood_playlists(params), int(limit)))
 
 
+def loudness(video_id):
+    """YouTube's loudness of a song in dB (its own players lower the volume by that much, to about
+    -14 LUFS, as Spotify does); None if unknown. Measured 2026-12-03: Cairokee's songs are mastered
+    at -10 LUFS and given -3.2 dB."""
+    data = _yt().get_song(video_id) or {}
+    for f in (data.get("streamingData") or {}).get("adaptiveFormats") or []:
+        if "audio" in (f.get("mimeType") or "") and f.get("loudnessDb") is not None:
+            return float(f["loudnessDb"])
+    return None
+
+
 def chart_artists(country="ZZ"):
     """The most played artists of a country (YouTube Music's charts; "ZZ": the world). Not every
     country has charts (Tunisia doesn't: it gets the world's)."""

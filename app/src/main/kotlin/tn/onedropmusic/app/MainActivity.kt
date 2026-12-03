@@ -88,14 +88,27 @@ class MainActivity : ComponentActivity() {
         setContent { OneDropTheme { App(requested) } }
         // Debug builds only: queue a YouTube song from the PC, to test without touching the phone:
         //   adb shell am start -n tn.onedropmusic.app/.MainActivity --es separate <videoId>
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            intent.getStringExtra("separate")?.let { id -> Jobs.add(this, Jobs.Job(id, id, Jobs.Source.YouTube(id))) }
-        }
+        debugCommands(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.target()?.let { requested.value = it }
+        debugCommands(intent)
+    }
+
+    /**
+     * Debug builds only, to test from the PC without touching the phone (even locked):
+     *   adb shell am start -n tn.onedropmusic.app/.MainActivity --es separate <videoId>
+     *   adb shell am start -n tn.onedropmusic.app/.MainActivity --es music play|pause
+     */
+    private fun debugCommands(intent: Intent) {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        intent.getStringExtra("separate")?.let { id -> Jobs.add(this, Jobs.Job(id, id, Jobs.Source.YouTube(id))) }
+        when (intent.getStringExtra("music")) {
+            "play" -> Music.connect(this).also { Music.resume() }
+            "pause" -> Music.pause()
+        }
     }
 
     private fun Intent.target(): Int? = getIntExtra(EXTRA_TAB, -1).takeIf { it >= 0 }

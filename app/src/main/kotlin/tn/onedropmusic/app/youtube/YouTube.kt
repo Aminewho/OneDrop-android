@@ -44,17 +44,20 @@ object YouTube {
         }
     }
 
-    class Stream(val url: String, val headers: Map<String, String>)
+    /** [loudnessDb]: YouTube's loudness of the song (the volume its players take off), when known. */
+    class Stream(val url: String, val headers: Map<String, String>, val loudnessDb: Double?)
 
     /** Where to listen to [videoId]'s audio (the format a download takes), with the headers to send. */
     fun stream(context: Context, videoId: String): Stream {
         val info = JSONObject(module(context).callAttr("stream", videoId).toString())
         val url = info.optString("url").takeIf { it.startsWith("https://") } ?: error("no audio for $videoId")
         val headers = info.optJSONObject("headers")?.let { h -> h.keys().asSequence().associateWith { h.getString(it) } } ?: emptyMap()
-        return Stream(url, headers)
+        return Stream(url, headers, info.loudness())
     }
 
-    class Download(val file: File, val title: String, val durationSeconds: Double)
+    private fun JSONObject.loudness(): Double? = if (isNull("loudness")) null else optDouble("loudness").takeIf { !it.isNaN() }
+
+    class Download(val file: File, val title: String, val durationSeconds: Double, val loudnessDb: Double? = null)
 
     /** The best audio of [videoId] into [dir]; [onProgress] gets percents; [cancelled] stops it (throws [Cancelled]). */
     fun download(context: Context, videoId: String, dir: File, onProgress: (Double) -> Unit, cancelled: () -> Boolean): Download {
@@ -65,7 +68,7 @@ object YouTube {
             if (cancelled()) throw Cancelled()
             throw e
         }
-        return Download(File(info.getString("path")), info.optString("title", videoId), info.optDouble("duration", 0.0))
+        return Download(File(info.getString("path")), info.optString("title", videoId), info.optDouble("duration", 0.0), info.loudness())
     }
 
     /** Called from Python: `progress.invoke(percent)`. Throwing here stops yt-dlp. */

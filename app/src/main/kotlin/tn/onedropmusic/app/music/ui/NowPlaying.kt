@@ -1,6 +1,10 @@
 package tn.onedropmusic.app.music.ui
 
+import android.content.Intent
+import android.media.audiofx.AudioEffect
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -68,6 +72,7 @@ import tn.onedropmusic.app.music.Origin
 import tn.onedropmusic.app.music.Song
 import tn.onedropmusic.app.music.download.Downloads
 import tn.onedropmusic.app.music.player.Music
+import tn.onedropmusic.app.music.player.MusicService
 import tn.onedropmusic.app.music.sized
 import tn.onedropmusic.app.player.formatTime
 import tn.onedropmusic.app.separate.Jobs
@@ -254,12 +259,35 @@ fun NowPlaying(isSeparated: (String) -> Boolean, onOpenStems: (String) -> Unit) 
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                EqualizerButton()
                 ActionIcon(AppIcons.Queue, stringResource(R.string.queue), { queueOpen = true }, size = 24.dp)
             }
         }
         }
     }
     if (queueOpen) QueueSheet(onDismiss = { queueOpen = false })
+}
+
+/**
+ * The phone's equalizer on the music (Samsung's, or an equalizer app), as Spotify's Equalizer
+ * opens it; not shown when the phone has none.
+ */
+@Composable
+private fun EqualizerButton() {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val session = MusicService.audioSessionId
+    if (session == androidx.media3.common.C.AUDIO_SESSION_ID_UNSET) return
+    val intent = remember(session) {
+        Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+            .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, session)
+            .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+            .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+    }
+    val available = remember(intent) { context.packageManager.resolveActivity(intent, 0) != null }
+    if (available) {
+        ActionIcon(AppIcons.Equalizer, stringResource(R.string.equalizer), { runCatching { launcher.launch(intent) } }, size = 24.dp)
+    }
 }
 
 /** The queue: the song playing, then the songs added, then the rest of where it plays from. */
