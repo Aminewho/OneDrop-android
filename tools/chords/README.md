@@ -78,7 +78,7 @@ with the model); `golden.py` and `make_check.py` write the rest again (audio, CQ
 ~90 MB a song) in about a minute a song.
 
 ```sh
-D=../OneDrop/tools/python-embed/python.exe   # the desktop's Python, read-only: always -B
+D="$ONEDROP_DESKTOP"/OneDrop/tools/python-embed/python.exe   # the desktop's Python, read-only: always -B
 export PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR="$(pwd -W)/tools/out/chords/numba"
 $D -B tools/chords/golden.py [id ...]         # about a minute a song on this PC
 $D -B tools/chords/make_chord_table.py

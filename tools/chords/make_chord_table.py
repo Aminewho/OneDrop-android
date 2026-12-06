@@ -3,7 +3,7 @@ The chords lv_chordia's HMM can name, as a table: written once from lv_chordia
 itself, so nothing at run time has to parse chord names. Run with the
 DESKTOP's Python:
 
-    PYTHONDONTWRITEBYTECODE=1 ../OneDrop/tools/python-embed/python.exe -B tools/chords/make_chord_table.py
+    PYTHONDONTWRITEBYTECODE=1 "$ONEDROP_DESKTOP"/OneDrop/tools/python-embed/python.exe -B tools/chords/make_chord_table.py
 
 XHMMDecoder (lv_chordia/extractors/xhmm_ismir.py) reads
 data/submission_chord_list.txt, the 24 qualities written on C, moves each to

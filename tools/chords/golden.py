@@ -4,7 +4,7 @@ golden data for the phone's port. Run with the DESKTOP's Python (it has
 librosa, lv_chordia and torch), read-only:
 
     PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=tools/out/chords/numba \
-        ../OneDrop/tools/python-embed/python.exe -B tools/chords/golden.py [videoId ...]
+        "$ONEDROP_DESKTOP"/OneDrop/tools/python-embed/python.exe -B tools/chords/golden.py [videoId ...]
 
 (-B and PYTHONDONTWRITEBYTECODE keep .pyc files out of the desktop's folder;
 NUMBA_CACHE_DIR keeps librosa's compiled functions out of it too.)

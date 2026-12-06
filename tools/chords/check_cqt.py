@@ -3,7 +3,7 @@ reference.py's tuning and CQT against librosa's own, piece by piece. Run with
 the DESKTOP's Python (it has librosa):
 
     PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=tools/out/chords/numba \
-        ../OneDrop/tools/python-embed/python.exe -B tools/chords/check_cqt.py [videoId ...]
+        "$ONEDROP_DESKTOP"/OneDrop/tools/python-embed/python.exe -B tools/chords/check_cqt.py [videoId ...]
 
 On the golden songs (golden.py): the tuning must be the same; the CQT is
 compared as relative error, |ours - librosa| / max(librosa) per frame... see

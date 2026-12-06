@@ -250,6 +250,12 @@ JDK 17+; Python 3.14 (`py -3.14`, Chaquopy builds the Python part with it).
 ./gradlew installDebug         # onto the connected phone
 ```
 
+The app needs nothing else. Some tools (the model export, the chord and separation checks, the
+icon) use files of the desktop app, which has its own repository: its models and Python
+(`OneDrop/pretrained_models/`, `OneDrop/tools/python-embed/`), some of its source, its logo.
+Set `ONEDROP_DESKTOP` to a checkout of it; without it, a folder named `OneDrop` next to this
+one is tried.
+
 **On this PC, Avast re-signs HTTPS**, so Java (Gradle, sdkmanager) refuses the certificates.
 Run them with Windows' certificate store:
 
@@ -261,9 +267,9 @@ export SDKMANAGER_OPTS=-Djavax.net.ssl.trustStoreType=Windows-ROOT
 ## The model
 
 ```sh
-# Once: a Python environment for the tools (torch and demucs come from the repo's .venv)
+# Once: a Python environment for the tools (torch and demucs come from the desktop repository's .venv)
 py -3.14 -m venv tools/.venv
-echo "$(cd .. && pwd -W)/.venv/Lib/site-packages" > tools/.venv/Lib/site-packages/desktop_venv.pth
+echo "$(cd "$ONEDROP_DESKTOP" && pwd -W)/.venv/Lib/site-packages" > tools/.venv/Lib/site-packages/desktop_venv.pth
 tools/.venv/Scripts/python -m pip install onnx onnxscript onnxruntime soundfile
 
 tools/.venv/Scripts/python tools/demucs/export_htdemucs.py --fp16   # tools/out/htdemucs_fp16w.onnx

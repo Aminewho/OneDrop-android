@@ -20,7 +20,9 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ANDROID = os.path.dirname(os.path.dirname(HERE))
-LOGO = os.path.join(os.path.dirname(ANDROID), "OneDropMusic", "client", "src", "assets", "logos", "OneDrop.png")
+# The desktop's repository: ONEDROP_DESKTOP, else a folder named OneDrop next to this one.
+DESKTOP = os.environ.get("ONEDROP_DESKTOP") or os.path.join(os.path.dirname(ANDROID), "OneDrop")
+LOGO = os.path.join(DESKTOP, "OneDropMusic", "client", "src", "assets", "logos", "OneDrop.png")
 RES = os.path.join(ANDROID, "app", "src", "main", "res")
 
 # Adaptive icon: a 108 dp layer, of which launchers show the middle 72 dp at most and only the

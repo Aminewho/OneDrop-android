@@ -1,13 +1,13 @@
 """
-Where the desktop app's files are that git doesn't track: its models
-(OneDrop/pretrained_models/) and its Python (OneDrop/tools/python-embed/).
+Where the desktop app's files are, which some tools use (never the app): its
+models (OneDrop/pretrained_models/) and its Python (OneDrop/tools/python-embed/),
+which its git doesn't track, and some of its source.
 
-They exist only in the main checkout, not in a worktree (OneDropAndroid is
-developed in one, on its own branch). ONEDROP_DESKTOP can point elsewhere.
+The desktop has its own repository. ONEDROP_DESKTOP points to a checkout of it;
+without it, a folder named OneDrop next to this repository is tried.
 """
 
 import os
-import subprocess
 from functools import lru_cache
 from pathlib import Path
 
@@ -19,17 +19,11 @@ def desktop_root() -> Path:
     candidates = []
     if os.environ.get("ONEDROP_DESKTOP"):
         candidates.append(Path(os.environ["ONEDROP_DESKTOP"]))
-    candidates.append(HERE.parents[1])  # this checkout
-    try:
-        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                                cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
-        candidates.append(Path(common).parent)  # the main checkout
-    except (OSError, subprocess.CalledProcessError):
-        pass
+    candidates.append(HERE.parents[1] / "OneDrop")  # next to this repository
     for root in candidates:
         if (root / "OneDrop" / "pretrained_models").is_dir():
             return root
-    raise SystemExit("Can't find the desktop's OneDrop/pretrained_models/; set ONEDROP_DESKTOP to the main checkout")
+    raise SystemExit("Can't find the desktop's OneDrop/pretrained_models/; set ONEDROP_DESKTOP to a checkout of the desktop's repository")
 
 
 def pretrained_models() -> Path:
