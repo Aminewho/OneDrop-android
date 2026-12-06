@@ -220,4 +220,33 @@
     <string name="stage_done">Added to the library</string>
     <string name="stage_failed">Failed: %1$s</string>
     <string name="stage_cancelled">Cancelled</string>
+
+    <!-- Videos from Instagram and YouTube, to practise with (no separation) -->
+    <string name="instagram">Instagram</string>
+    <string name="youtube">YouTube</string>
+    <string name="video_paste_link">Paste a link</string>
+    <string name="video_paste_title">A link from %1$s</string>
+    <string name="video_paste_hint_instagram">https://www.instagram.com/reel/…</string>
+    <string name="video_paste_hint_youtube">https://youtu.be/…</string>
+    <string name="video_add">Add</string>
+    <string name="video_only_instagram_youtube">Only Instagram and YouTube links</string>
+    <string name="video_not_a_link">That isn\'t a link</string>
+    <string name="video_downloads_channel">Video downloads</string>
+    <string name="video_downloading">Downloading from %1$s</string>
+    <string name="video_job_instagram">Instagram video</string>
+    <string name="video_job_youtube">YouTube video</string>
+    <string name="video_stage_finishing">Saving</string>
+    <string name="video_stage_done">Added to your videos</string>
+    <string name="video_error_no_video">There\'s no video in this post</string>
+    <string name="video_error_refused">%1$s is refusing downloads for now: try again in a few minutes</string>
+    <string name="video_error_login">%1$s only shows this video to signed-in accounts</string>
+    <string name="video_error_gone">This video isn\'t available any more</string>
+    <string name="video_error_offline">No connection: check the Wi-Fi and try again</string>
+    <string name="videos_empty_title">No videos yet</string>
+    <string name="videos_empty">Copy the link of an Instagram reel or a YouTube video, then tap a button. Or share it to OneDrop from Instagram or YouTube.</string>
+    <string name="video_delete_title">Delete this video?</string>
+    <string name="video_delete_text">“%1$s” will be removed from your phone.</string>
+    <string name="video_player_error">Can\'t play this video: %1$s</string>
+    <string name="video_tempo_pitch">Same pitch</string>
+    <string name="video_tempo_value">%1$d %%</string>
 </resources>

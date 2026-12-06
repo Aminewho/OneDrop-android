@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -55,18 +56,22 @@ import tn.onedropmusic.app.music.sized
 import tn.onedropmusic.app.ui.AppIcons
 import tn.onedropmusic.app.ui.Mosaic
 import tn.onedropmusic.app.ui.ScreenTitle
+import tn.onedropmusic.app.video.VideosList
 
 /**
  * The user's music: Liked Songs, their playlists, saved albums and playlists, followed artists,
- * downloads, and the separated songs (Stems, drawn by [stems]). Filter chips as Spotify's.
+ * downloads, the separated songs (Stems, drawn by [stems]) and the Instagram and YouTube videos.
+ * Filter chips as Spotify's.
  */
 @Composable
 fun LibraryScreen(stems: @Composable (Modifier) -> Unit, modifier: Modifier = Modifier) {
     val nav = LocalNav.current
     var filter by rememberSaveable { mutableStateOf<LibraryFilter?>(null) }
+    val chips = rememberLazyListState()
     LaunchedEffect(nav.libraryFilter) {
         nav.libraryFilter?.let {
             filter = it
+            chips.scrollToItem(LibraryFilter.entries.indexOf(it))  // the chip that's on, in sight (Videos is last)
             nav.libraryFilter = null
         }
     }
@@ -90,7 +95,7 @@ fun LibraryScreen(stems: @Composable (Modifier) -> Unit, modifier: Modifier = Mo
         ScreenTitle(stringResource(R.string.your_library), logo = true) {
             IconButton(onClick = { naming = true }) { Icon(AppIcons.Plus, contentDescription = stringResource(R.string.new_playlist)) }
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(state = chips, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(LibraryFilter.entries) { f ->
                 FilterChip(
                     selected = filter == f,
@@ -104,6 +109,7 @@ fun LibraryScreen(stems: @Composable (Modifier) -> Unit, modifier: Modifier = Mo
         Box(Modifier.weight(1f)) {
             when (filter) {
                 LibraryFilter.STEMS -> stems(Modifier)
+                LibraryFilter.VIDEOS -> VideosList()
                 LibraryFilter.DOWNLOADED -> DownloadedList(downloaded)
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)) {
                     val showPlaylists = filter == null || filter == LibraryFilter.PLAYLISTS

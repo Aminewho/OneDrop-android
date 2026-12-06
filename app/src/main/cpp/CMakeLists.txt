@@ -91,6 +91,16 @@ target_compile_options(onedrop_core PRIVATE ${ONEDROP_OPT} -Wall)
 
 target_link_libraries(onedrop_core PRIVATE opusfile samplerate onnxruntime oboe::oboe log android)
 
+# ---- The video player's tempo (video/Tempo.kt): Signalsmith Stretch in ExoPlayer's audio. Its own
+# small library too, for the same reason: the video player has no use for ONNX Runtime. ----
+add_library(tempo SHARED audio/tempo_stream.cpp jni/tempo_jni.cpp)
+target_include_directories(tempo PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    third_party/signalsmith-stretch/include
+    third_party/signalsmith-linear/include
+)
+target_compile_options(tempo PRIVATE ${ONEDROP_OPT} -Wall)
+
 # ---- Media3's libopus decoder for the music player (java/androidx/media3/decoder/opus/README.md):
 # float output, where Android's own decoder gives 16-bit. Its own small library, not onedrop_core:
 # that one loads ONNX Runtime (34 MB), which the music player doesn't need. ----

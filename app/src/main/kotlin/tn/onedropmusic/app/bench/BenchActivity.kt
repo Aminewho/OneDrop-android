@@ -36,12 +36,16 @@ class BenchActivity : Activity() {
         val ytdlp = YtdlpBench(this, ::log).apply {
             verifyCertificates = !intent.getBooleanExtra("insecure_tls", false)
         }
+        val video = VideoBench(this, ::log).apply {
+            verifyCertificates = !intent.getBooleanExtra("insecure_tls", false)
+        }
         val actions = linkedMapOf(
             "Demucs: big cores" to { demucs.run(DemucsBench.Mode.CPU_BIG_CORES) },
             "Demucs: all cores" to { demucs.run(DemucsBench.Mode.CPU_ALL_CORES) },
             "Demucs: XNNPACK" to { demucs.run(DemucsBench.Mode.XNNPACK_BIG_CORES) },
             "Demucs: 2 parts (less memory)" to { demucs.runSplit() },
             "yt-dlp: search + download + decode" to { ytdlp.run() },
+            "Video links: Instagram / YouTube (video-urls.txt)" to { video.run() },
             "Player: 4 voices, 75 %, +3" to { player() },
         )
         for ((label, action) in actions) {
@@ -64,6 +68,7 @@ class BenchActivity : Activity() {
             "xnnpack" -> submit("xnnpack") { demucs.run(DemucsBench.Mode.XNNPACK_BIG_CORES) }
             "demucs-split" -> submit("demucs-split") { demucs.runSplit() }
             "ytdlp" -> submit("yt-dlp") { ytdlp.run() }
+            "video" -> submit("video") { video.run() }
             "player" -> submit("player") { player() }
         }
     }

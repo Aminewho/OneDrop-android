@@ -85,6 +85,9 @@ import tn.onedropmusic.app.separate.Jobs
 import tn.onedropmusic.app.ui.AppIcons
 import tn.onedropmusic.app.ui.ScreenTitle
 import tn.onedropmusic.app.ui.Thumbnail
+import tn.onedropmusic.app.video.VideoActions
+import tn.onedropmusic.app.video.VideoLink
+import tn.onedropmusic.app.video.VideoLinkButtons
 import tn.onedropmusic.app.youtube.YouTube
 import java.io.File
 import java.util.UUID
@@ -182,6 +185,12 @@ fun SearchScreen(onImported: () -> Unit, modifier: Modifier = Modifier) {
     fun submit(text: String) {
         keyboard?.hide()
         focus.clearFocus()
+        // An Instagram link: that video, to practise with (a YouTube link still finds the song).
+        VideoLink.find(text)?.takeIf { it.site == VideoLink.Site.INSTAGRAM }?.let { link ->
+            s.query = ""
+            VideoActions.add(context, link, nav)
+            return
+        }
         s.run(text)
     }
 
@@ -368,12 +377,13 @@ private fun TopResult(item: Item, onClick: () -> Unit) {
     }
 }
 
-/** No search yet: import a file, and the genres and moods to browse. */
+/** No search yet: a video from Instagram or YouTube, import a file, and the genres and moods to browse. */
 @Composable
 private fun BrowseAll(importError: Boolean, onImport: () -> Unit, onMood: (Mood) -> Unit) {
     val moods = load(Unit) { Catalog.moods() }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
+            VideoLinkButtons(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 AssistChip(
                     onClick = onImport,

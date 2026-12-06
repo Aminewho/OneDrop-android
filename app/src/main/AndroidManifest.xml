@@ -41,6 +41,34 @@
             </intent-filter>
         </activity>
 
+        <!-- "Share → OneDrop" from Instagram or YouTube: the video downloaded to practise with.
+             No screen of its own: it hands the link to the app (or says it isn't one of those).
+             Its own task (taskAffinity ""), gone once it finishes: launched as a new task with the app
+             closed, it used to become the root of the app's, and Android then took every later share
+             (same action, same type: the link isn't compared) as "bring that task to the front",
+             without running it. The share was lost. -->
+        <activity
+            android:name=".video.ShareActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- Instagram and YouTube videos downloaded to practise with (a foreground service: a
+             locked phone gives no network to an app that only has a screen open). -->
+        <service
+            android:name=".video.VideoDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <service
             android:name=".player.PlaybackService"
             android:exported="false"

@@ -74,8 +74,13 @@ object YouTube {
     /** Called from Python: `progress.invoke(percent)`. Throwing here stops yt-dlp. */
     class ProgressCallback(private val onProgress: (Double) -> Unit, private val cancelled: () -> Boolean) {
         fun invoke(percent: Double) {
-            if (cancelled()) throw Cancelled()
+            check()
             onProgress(percent)
+        }
+
+        /** Called from Python where no progress comes (between yt-dlp's retries): throws if cancelled. */
+        fun check() {
+            if (cancelled()) throw Cancelled()
         }
     }
 }

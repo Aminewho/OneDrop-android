@@ -50,6 +50,8 @@ class Navigator {
     var nowPlaying by mutableStateOf(false)
     /** The stem player (a separated song) is open. */
     var stemPlayer by mutableStateOf(false)
+    /** The video player (an Instagram or YouTube video) is open. */
+    var videoPlayer by mutableStateOf(false)
     /** The song (or songs) a menu is open for. */
     var menu by mutableStateOf<SongMenuRequest?>(null)
     /** Songs to add to a playlist (the picker is open). */
@@ -64,6 +66,7 @@ class Navigator {
     fun open(route: Route) {
         nowPlaying = false
         stemPlayer = false
+        videoPlayer = false
         stacks.getValue(tab).add(route)
     }
 
@@ -76,11 +79,12 @@ class Navigator {
         }
     }
 
-    /** Back: Now Playing, then the stem player, then the tab's last page, then Home. False when there's nothing to go back to. */
+    /** Back: the video player, Now Playing, the stem player, then the tab's last page, then Home. False when there's nothing to go back to. */
     fun back(): Boolean {
         when {
             menu != null -> menu = null
             addToPlaylist != null -> addToPlaylist = null
+            videoPlayer -> videoPlayer = false
             nowPlaying -> nowPlaying = false
             stemPlayer -> stemPlayer = false
             stacks.getValue(tab).isNotEmpty() -> stacks.getValue(tab).removeAt(stacks.getValue(tab).lastIndex)
@@ -94,7 +98,25 @@ class Navigator {
     fun select(t: Tab) {
         nowPlaying = false
         stemPlayer = false
+        videoPlayer = false
         if (t == tab) stacks.getValue(t).clear() else tab = t
+    }
+
+    /** The video open in [tn.onedropmusic.app.video.VideoPlayer]: its player shown, over everything. */
+    fun showVideoPlayer() {
+        nowPlaying = false
+        stemPlayer = false
+        videoPlayer = true
+    }
+
+    /** Library › Videos (where a video being downloaded shows its progress). */
+    fun showVideos() {
+        nowPlaying = false
+        stemPlayer = false
+        videoPlayer = false
+        tab = Tab.LIBRARY
+        stacks.getValue(Tab.LIBRARY).clear()
+        libraryFilter = LibraryFilter.VIDEOS
     }
 
     fun showMenu(song: Song, context: SongMenuRequest.Context = SongMenuRequest.Context.None) {
@@ -117,6 +139,7 @@ enum class LibraryFilter(val label: Int) {
     ALBUMS(R.string.filter_albums),
     DOWNLOADED(R.string.filter_downloaded),
     STEMS(R.string.filter_stems),
+    VIDEOS(R.string.filter_videos),
 }
 
 val LocalNav = staticCompositionLocalOf<Navigator> { error("no navigator") }

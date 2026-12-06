@@ -257,7 +257,7 @@ private fun Transport(ui: Playback.UiState, vm: Playback) {
 }
 
 @Composable
-private fun RoundToggle(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
+internal fun RoundToggle(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.size(48.dp).clip(CircleShape).background(if (on) colors.primary.copy(alpha = 0.2f) else Color.Transparent)
@@ -270,13 +270,15 @@ private fun RoundToggle(icon: ImageVector, label: String, on: Boolean, onClick: 
 
 /** Material's "replay" with a 5 in it; mirrored for forward. */
 @Composable
-private fun SkipButton(back: Boolean, label: String, onClick: () -> Unit) {
+internal fun SkipButton(back: Boolean, label: String, onClick: () -> Unit) {
     Box(Modifier.size(56.dp).clip(CircleShape).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+        // Coloured here: outside a Surface the content colour is black (on the players' dark background).
+        val color = MaterialTheme.colorScheme.onSurface
         Icon(
-            AppIcons.Replay, contentDescription = label,
+            AppIcons.Replay, contentDescription = label, tint = color,
             modifier = Modifier.size(36.dp).graphicsLayer { if (!back) scaleX = -1f },
         )
-        Text("5", fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text("5", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -301,7 +303,7 @@ private fun LoopRow(ui: Playback.UiState, vm: Playback, position: Double) {
 
 /** Tempo or key: the value, − / + (held to run), Reset when changed. */
 @Composable
-private fun ValueCard(
+internal fun ValueCard(
     label: String,
     value: String,
     detail: String,
